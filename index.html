@@ -219,6 +219,8 @@ td input,td select{padding:5px 6px;width:100%}
       <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">
         <h3 style="margin-top:0">Enviar orçamento ao cliente</h3>
         <div class="grid">
+          <label>Responsável pelo orçamento<input id="e_vend" list="dl_vend" placeholder="Seu nome"></label>
+          <label>Seu contato comercial<input id="e_vendCont" placeholder="(31) 9xxxx-xxxx · email"></label>
           <label>Nome do cliente<input id="e_cli" placeholder="Ex.: Maria"></label>
           <label>WhatsApp do cliente<input id="e_fone" type="tel" inputmode="tel" placeholder="(31) 99999-9999"></label>
           <label>Margem (%)<input id="o_margem" type="number" min="0" step="1"></label>
@@ -240,10 +242,12 @@ td input,td select{padding:5px 6px;width:100%}
             <label style="grid-column:span 2">Justificativa<input id="e_just" placeholder="Ex.: cliente recorrente, pedido de 20 unidades"></label>
           </div>
         </div>
+        <datalist id="dl_vend"></datalist>
         <div class="tot-venda" id="e_resumo"></div>
         <div class="row">
           <button class="btn sec" id="e_salvar">💾 Salvar orçamento</button>
           <button class="btn" id="e_wpp" style="background:linear-gradient(135deg,#25d366,#128c7e)">Enviar pelo WhatsApp</button>
+          <button class="btn sec" id="e_ver">👁 Ver PDF</button>
           <button class="btn sec" id="e_pdf">Baixar PDF</button>
         </div>
         <p class="hint" id="e_msg"></p>
@@ -1219,6 +1223,9 @@ function setFoto(src){if(!src){eFoto=null;$("e_fotoPrev").classList.add("hide");
     $("e_fotoPrev").src=eFoto;$("e_fotoPrev").classList.remove("hide");$("e_fotoRm").classList.remove("hide")};img.src=src}
 $("e_foto").onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);setFoto(u);e.target.value=""};
 $("e_fotoRm").onclick=()=>setFoto(null);
+const VKEY="nexos_vendedor";function vendLoad(){try{const v=JSON.parse(localStorage.getItem(VKEY)||"{}");if(!$("e_vend").value)$("e_vend").value=v.n||"";if(!$("e_vendCont").value)$("e_vendCont").value=v.c||""}catch(_){}
+  $("dl_vend").innerHTML=socios().map(n=>`<option value="${esc(n)}">`).join("")}
+["e_vend","e_vendCont"].forEach(i=>$(i).addEventListener("change",()=>{try{localStorage.setItem(VKEY,JSON.stringify({n:$("e_vend").value.trim(),c:$("e_vendCont").value.trim()}))}catch(_){}}));
 async function logoData(){if(LOGO)return LOGO;try{const b=await (await fetch("logo.png")).blob();LOGO=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){LOGO=""}return LOGO}
 function addUteis(d,n){const x=new Date(d);let k=0;while(k<n){x.setDate(x.getDate()+1);const w=x.getDay();if(w!==0&&w!==6)k++}return x}
 const dBR=d=>d.toLocaleDateString("pt-BR");
@@ -1227,7 +1234,7 @@ function eDados(){const{p,r}=oCalc(false);const qtd=Math.max(1,num($("o_qtd").va
   const f=DB.filamentos.find(x=>x.id===p.filId);
   return{p,r,qtd,vu,total:vu*qtd,prazo,entrega:addUteis(new Date(),prazo),validade:new Date(Date.now()+val*864e5),
     cliente:$("e_cli").value.trim(),fone:$("e_fone").value.replace(/\D/g,""),item:$("o_nome").value.trim()||"Peça impressa em 3D",
-    obs:$("e_obs").value.trim(),foto:eFoto,margem:margemDe(vu,r.total),aut:$("e_aut").value.trim(),just:$("e_just").value.trim()}}
+    obs:$("e_obs").value.trim(),foto:eFoto,vend:$("e_vend").value.trim(),vendCont:$("e_vendCont").value.trim(),margem:margemDe(vu,r.total),aut:$("e_aut").value.trim(),just:$("e_just").value.trim()}}
 const mMin=()=>DB.cfg.margemMin??30;
 function margemDe(vu,custoUn){const f=1-(DB.cfg.dirPct||0)/100-(DB.cfg.imposto||0)/100;return custoUn>0?(vu*f/custoUn-1)*100:0}
 function eSync(){const{r}=oCalc(false);const qtd=Math.max(1,num($("o_qtd").value));
@@ -1252,36 +1259,40 @@ async function gerarPDF(d,numero){
   doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(14);doc.text("ORÇAMENTO",W-M,19,{align:"right"});
   doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text("Nº "+numero,W-M,26,{align:"right"});doc.text("Emitido em "+dBR(new Date()),W-M,32,{align:"right"});
   [[180,77,255],[74,91,255],[43,255,122]].forEach((k,i)=>{doc.setFillColor(...k);doc.rect(i*W/3,44,W/3+0.5,1.6,"F")});
-  let y=58;doc.setTextColor(120,118,140);doc.setFontSize(9);doc.text("PARA",M,y);doc.setTextColor(20,20,30);doc.setFont("helvetica","bold");doc.setFontSize(13);
+  let y=58;doc.setTextColor(120,118,140);doc.setFontSize(9);doc.setFont("helvetica","normal");doc.text("PARA",M,y);doc.setTextColor(20,20,30);doc.setFont("helvetica","bold");doc.setFontSize(13);
   doc.text(d.cliente||"Cliente",M,y+7);doc.setFont("helvetica","normal");doc.setFontSize(10);if(d.fone)doc.text("WhatsApp: "+fmtFone(d.fone),M,y+13);
+  if(d.vend||d.vendCont){const xv=W/2+8;doc.setTextColor(120,118,140);doc.setFontSize(9);doc.text("ATENDIMENTO",xv,y);doc.setTextColor(20,20,30);doc.setFont("helvetica","bold");doc.setFontSize(12);
+    doc.text(d.vend||"",xv,y+7);doc.setFont("helvetica","normal");doc.setFontSize(10);if(d.vendCont)doc.text(doc.splitTextToSize(d.vendCont,W-M-xv),xv,y+13)}
   y=82;doc.setFillColor(242,241,248);doc.rect(M,y,W-2*M,9,"F");doc.setFontSize(9);doc.setTextColor(90,88,110);doc.setFont("helvetica","bold");
-  doc.text("ITEM",M+3,y+6);doc.text("QTD",130,y+6,{align:"right"});doc.text("VALOR UN.",160,y+6,{align:"right"});doc.text("TOTAL",W-M-3,y+6,{align:"right"});
-  y+=16;const fx=d.foto?M+40:M+3;if(d.foto){try{const pr=doc.getImageProperties(d.foto);const bw=34,bh=34,k=Math.min(bw/pr.width,bh/pr.height),iw=pr.width*k,ih=pr.height*k;
-    doc.setDrawColor(230,229,240);doc.roundedRect(M+2,y-6,bw+2,bh+2,2,2,"S");doc.addImage(d.foto,"JPEG",M+3+(bw-iw)/2,y-5+(bh-ih)/2,iw,ih)}catch(e){console.error(e)}}
-  doc.setTextColor(20,20,30);doc.setFontSize(11);const nomeL=doc.splitTextToSize(d.item,d.foto?60:95);doc.setFont("helvetica","bold");doc.text(nomeL,fx,y);
-  doc.setFont("helvetica","normal");doc.text(String(d.qtd),130,y,{align:"right"});doc.text(R(d.vu),160,y,{align:"right"});doc.setFont("helvetica","bold");doc.text(R(d.total),W-M-3,y,{align:"right"});
-  y+=d.foto?Math.max(nomeL.length*5,32):nomeL.length*5;
-  y+=4;doc.setDrawColor(225,224,235);doc.line(M,y,W-M,y);
-  y+=12;doc.setFillColor(20,20,34);doc.roundedRect(W-M-72,y-8,72,20,3,3,"F");doc.setTextColor(170,168,200);doc.setFontSize(9);doc.text("TOTAL",W-M-66,y-1);
+  doc.text("ITEM",M+3,y+6);doc.text("QTD",140,y+6,{align:"right"});doc.text("VALOR UN.",168,y+6,{align:"right"});doc.text("TOTAL",W-M-3,y+6,{align:"right"});
+  y+=16;doc.setTextColor(20,20,30);doc.setFontSize(11);const nomeL=doc.splitTextToSize(d.item,105);doc.setFont("helvetica","bold");doc.text(nomeL,M+3,y);
+  doc.setFont("helvetica","normal");doc.text(String(d.qtd),140,y,{align:"right"});doc.text(R(d.vu),168,y,{align:"right"});doc.setFont("helvetica","bold");doc.text(R(d.total),W-M-3,y,{align:"right"});
+  y+=nomeL.length*5;doc.setDrawColor(225,224,235);doc.line(M,y,W-M,y);
+  if(d.foto){try{const pr=doc.getImageProperties(d.foto);const bw=W-2*M,bh=d.obs&&d.obs.length>140?72:84;y+=6;doc.setFillColor(246,246,250);doc.roundedRect(M,y,bw,bh,3,3,"F");
+      const k=Math.min((bw-8)/pr.width,(bh-8)/pr.height),iw=pr.width*k,ih=pr.height*k;doc.addImage(d.foto,"JPEG",M+(bw-iw)/2,y+(bh-ih)/2,iw,ih);
+      y+=bh+5;doc.setFont("helvetica","italic");doc.setFontSize(8.5);doc.setTextColor(120,118,140);
+      doc.text("Imagem meramente ilustrativa, para visualizar a forma da impressão. Cores e acabamento podem variar.",W/2,y,{align:"center"});y+=2}catch(e){console.error(e)}}
+  y+=14;doc.setFillColor(20,20,34);doc.roundedRect(W-M-72,y-8,72,20,3,3,"F");doc.setFont("helvetica","normal");doc.setTextColor(170,168,200);doc.setFontSize(9);doc.text("TOTAL",W-M-66,y-1);
   doc.setTextColor(77,255,149);doc.setFont("helvetica","bold");doc.setFontSize(17);doc.text(R(d.total),W-M-5,y+7,{align:"right"});
   doc.setTextColor(20,20,30);doc.setFontSize(11);doc.text("Prazo de entrega",M,y-2);doc.setFont("helvetica","normal");doc.setFontSize(10);
   doc.text(d.prazo?`${d.prazo} dia${d.prazo>1?"s":""} úte${d.prazo>1?"is":"il"} após a aprovação (previsão: ${dBR(d.entrega)})`:"Pronta entrega",M,y+4);
   doc.setFont("helvetica","bold");doc.setFontSize(11);doc.text("Validade",M,y+13);doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text("Este orçamento vale até "+dBR(d.validade)+".",M,y+19);
-  y+=32;const blocos=[["Observações",d.obs],["Condições",c.condicoes||"Pagamento via Pix, cartão ou dinheiro. A produção começa após a confirmação do pedido."]].filter(b=>b[1]);
-  for(const[t,txt]of blocos){doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(20,20,30);doc.text(t,M,y);doc.setFont("helvetica","normal");doc.setFontSize(10);doc.setTextColor(60,58,80);
-    const L=doc.splitTextToSize(txt,W-2*M);doc.text(L,M,y+6);y+=8+L.length*5}
-  doc.setFillColor(8,8,16);doc.rect(0,282,W,15,"F");doc.setTextColor(200,198,230);doc.setFontSize(9);
-  doc.text([c.empresa||"Nexos 3D",c.foneEmpresa?"WhatsApp "+c.foneEmpresa:"",c.instagram||"",c.emailEmpresa||""].filter(Boolean).join("   ·   "),W/2,291,{align:"center"});
+  y+=29;const blocos=[["Observações",d.obs],["Condições",c.condicoes||"Pagamento via Pix, cartão ou dinheiro. A produção começa após a confirmação do pedido."]].filter(b=>b[1]);
+  for(const[t,txt]of blocos){const L=doc.splitTextToSize(txt,W-2*M);if(y+2+L.length*4.6>280){doc.addPage();y=20}
+    doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(20,20,30);doc.text(t,M,y);doc.setFont("helvetica","normal");doc.setFontSize(10);doc.setTextColor(60,58,80);
+    doc.text(L,M,y+5.5);y+=7.5+L.length*4.6}
+  for(let pg=1;pg<=doc.getNumberOfPages();pg++){doc.setPage(pg);doc.setFillColor(8,8,16);doc.rect(0,282,W,15,"F");doc.setTextColor(200,198,230);doc.setFont("helvetica","normal");doc.setFontSize(9);
+  doc.text([c.empresa||"Nexos 3D",c.foneEmpresa?"WhatsApp "+c.foneEmpresa:"",c.instagram||"",c.emailEmpresa||""].filter(Boolean).join("   ·   "),W/2,291,{align:"center"})}
   return doc}
 const fmtFone=f=>{const d=f.replace(/^55/,"");return d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length===10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:f};
-function eValida(d){if(!d.item)return"Dê um nome para a peça.";if(!d.vu)return"Informe o valor por unidade.";if(d.margem<mMin()-0.05&&(!d.aut||!d.just))return`A margem está em ${P(d.margem)}, abaixo de ${mMin()}%. Preencha quem autorizou e a justificativa.`;return""}
+function eValida(d){if(!d.vend)return"Preencha quem está fazendo o orçamento (Responsável pelo orçamento).";if(!d.vendCont)return"Preencha o seu contato comercial.";if(!d.item)return"Dê um nome para a peça.";if(!d.vu)return"Informe o valor por unidade.";if(d.margem<mMin()-0.05&&(!d.aut||!d.just))return`A margem está em ${P(d.margem)}, abaixo de ${mMin()}%. Preencha quem autorizou e a justificativa.`;return""}
 let oEditId=null;
-const EST_IDS=["o_nome","o_fil","o_imp","o_inf","o_sup","o_qtd","o_emb","o_esc","o_peso","o_h","o_m","o_margem","e_cli","e_fone","e_vu","e_prazo","e_val","e_obs","e_aut","e_just"];
+const EST_IDS=["e_vend","e_vendCont","o_nome","o_fil","o_imp","o_inf","o_sup","o_qtd","o_emb","o_esc","o_peso","o_h","o_m","o_margem","e_cli","e_fone","e_vu","e_prazo","e_val","e_obs","e_aut","e_just"];
 function eEstado(){const st={};EST_IDS.forEach(i=>st[i]=$(i).value);st.vuManual=eVuManual;st.prazoManual=ePrazoManual;st.info=$("o_info").innerHTML;st.foto=eFoto;
   if(OG&&OG.exato)st.og={exato:true,peso:OG.peso,seg:OG.seg};return st}
 function eRegistrar(d,numero,url,status){const atual=oEditId&&DB.orcamentos.find(x=>x.id===oEditId);
   const o={id:atual?atual.id:uid(),numero:atual?atual.numero:numero,data:atual?atual.data:hoje(),cliente:d.cliente,fone:d.fone,item:d.item,qtd:d.qtd,vu:d.vu,total:d.total,custo:+(d.r.total*d.qtd).toFixed(2),
-  prazo:d.prazo,entrega:d.entrega.toISOString().slice(0,10),validade:d.validade.toISOString().slice(0,10),obs:d.obs,margem:+d.margem.toFixed(1),abaixoMin:d.margem<mMin()-0.05,autorizado:d.aut,justificativa:d.just,peso:d.p.peso,h:d.p.h,m:d.p.m,status:status||"Enviado",pdf:url||(atual&&atual.pdf)||"",estado:eEstado(),atualizado:hoje()};
+  vendedor:d.vend,vendContato:d.vendCont,prazo:d.prazo,entrega:d.entrega.toISOString().slice(0,10),validade:d.validade.toISOString().slice(0,10),obs:d.obs,margem:+d.margem.toFixed(1),abaixoMin:d.margem<mMin()-0.05,autorizado:d.aut,justificativa:d.just,peso:d.p.peso,h:d.p.h,m:d.p.m,status:status||"Enviado",pdf:url||(atual&&atual.pdf)||"",estado:eEstado(),atualizado:hoje()};
   if(atual){if(atual.status==="Aprovado"&&o.status!=="Enviado")o.status="Aprovado";Object.assign(atual,o)}else DB.orcamentos.push(o);
   oEditId=o.id;save();oTitulo();renderOrcList();return o}
 function numeroAtual(){const a=oEditId&&DB.orcamentos.find(x=>x.id===oEditId);return a?a.numero:proxNumero()}
@@ -1297,12 +1308,18 @@ function oAbrir(id){const o=DB.orcamentos.find(x=>x.id===id);if(!o)return;go("or
   oEditId=o.id;oCalc(false);eSync();oTitulo();scrollTo({top:0,behavior:"smooth"})}
 function renderOrcList(){const q=$("os_q").value.toLowerCase(),st=$("os_st").value;
   const l=[...DB.orcamentos].filter(o=>(!st||o.status===st)&&(!q||[o.numero,o.cliente,o.item].join(" ").toLowerCase().includes(q))).sort((a,b)=>(b.numero||"").localeCompare(a.numero||""));
-  $("tblOrc").innerHTML=l.length?`<tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Item</th><th class="n">Total</th><th>Status</th><th></th></tr>`+l.map(o=>`<tr data-id="${o.id}"${o.id===oEditId?' style="background:rgba(74,91,255,.08)"':""}><td>${esc(o.numero)}</td><td>${fmtData(o.atualizado||o.data)}</td><td>${esc(o.cliente||"—")}</td><td>${esc(o.item)}${o.qtd>1?` ×${o.qtd}`:""}${o.abaixoMin?` <span class="pill bad">margem ${P(o.margem)}</span>`:""}</td><td class="n">${R(o.total)}</td><td><span class="st st-${o.status==="Aprovado"?"Pago":o.status==="Recusado"?"Cancelado":o.status==="Enviado"?"Enviado":"Pendente"}">${esc(o.status)}</span></td>
-   <td style="white-space:nowrap"><button class="btn sm sec" data-ab>Abrir</button>${/^https:\/\//.test(o.pdf||"")?` <a href="${esc(o.pdf)}" target="_blank" rel="noopener" style="color:var(--g);font-size:12px">PDF</a>`:""} <button class="btn sm sec" data-del style="color:var(--bad)">Excluir</button></td></tr>`).join(""):`<tr><td class="empty">Nenhum orçamento salvo ainda.</td></tr>`}
+  $("tblOrc").innerHTML=l.length?`<tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Responsável</th><th>Item</th><th class="n">Total</th><th>Status</th><th></th></tr>`+l.map(o=>`<tr data-id="${o.id}"${o.id===oEditId?' style="background:rgba(74,91,255,.08)"':""}><td>${esc(o.numero)}</td><td>${fmtData(o.atualizado||o.data)}</td><td>${esc(o.cliente||"—")}</td><td>${esc(o.vendedor||"—")}</td><td>${esc(o.item)}${o.qtd>1?` ×${o.qtd}`:""}${o.abaixoMin?` <span class="pill bad">margem ${P(o.margem)}</span>`:""}</td><td class="n">${R(o.total)}</td><td><span class="st st-${o.status==="Aprovado"?"Pago":o.status==="Recusado"?"Cancelado":o.status==="Enviado"?"Enviado":"Pendente"}">${esc(o.status)}</span></td>
+   <td style="white-space:nowrap"><button class="btn sm sec" data-ver>👁 Ver PDF</button> <button class="btn sm sec" data-ab>Abrir</button> <button class="btn sm sec" data-del style="color:var(--bad)">Excluir</button></td></tr>`).join(""):`<tr><td class="empty">Nenhum orçamento salvo ainda.</td></tr>`}
 ["os_q","os_st"].forEach(i=>$(i).addEventListener("input",renderOrcList));
 $("tblOrc").addEventListener("click",e=>{const tr=e.target.closest("tr[data-id]");if(!tr)return;
   if(e.target.hasAttribute("data-ab"))return oAbrir(tr.dataset.id);
+  if(e.target.hasAttribute("data-ver"))return verRegistro(tr.dataset.id);
   if(e.target.hasAttribute("data-del")){const o=DB.orcamentos.find(x=>x.id===tr.dataset.id);if(!confirm(`Excluir o orçamento ${o.numero}?`))return;DB.orcamentos=DB.orcamentos.filter(x=>x.id!==o.id);if(oEditId===o.id){oEditId=null;oTitulo()}save();renderOrcList()}});
+function abrirPDF(doc){const w=window.open("","_blank");const url=doc.output("bloburl");if(w)w.location.href=url;else location.href=url}
+$("e_ver").onclick=async()=>{const d=eDados();if(!d.item)return alert("Dê um nome para a peça.");abrirPDF(await gerarPDF(d,numeroAtual()))};
+function dadosRegistro(o){const st=o.estado||{};return{cliente:o.cliente,fone:o.fone,item:o.item,qtd:o.qtd,vu:o.vu,total:o.total,prazo:o.prazo,
+  entrega:new Date((o.entrega||hoje())+"T12:00:00"),validade:new Date((o.validade||hoje())+"T12:00:00"),obs:o.obs,foto:st.foto||null,vend:o.vendedor||st.e_vend||"",vendCont:o.vendContato||st.e_vendCont||""}}
+async function verRegistro(id){const o=DB.orcamentos.find(x=>x.id===id);if(!o)return;const w=window.open("","_blank");const doc=await gerarPDF(dadosRegistro(o),o.numero);const url=doc.output("bloburl");if(w)w.location.href=url;else location.href=url}
 $("e_pdf").onclick=async()=>{const d=eDados();const er=eValida(d);if(er)return alert(er);const numero=numeroAtual();
   const doc=await gerarPDF(d,numero);doc.save(`Orcamento-${numero}-${(d.cliente||"cliente").replace(/[^\wÀ-ú]+/g,"-")}.pdf`);eRegistrar(d,numero,"","Enviado");$("e_msg").innerHTML=`Orçamento <b>${numero}</b> salvo e baixado.`};
 $("e_wpp").onclick=async()=>{const d=eDados();const er=eValida(d);if(er)return alert(er);
@@ -1312,7 +1329,7 @@ $("e_wpp").onclick=async()=>{const d=eDados();const er=eValida(d);if(er)return a
     const path=`${numero.slice(0,4)}/${numero}-${Math.random().toString(36).slice(2,10)}.pdf`;
     const{error}=await sb.storage.from("orcamentos").upload(path,blob,{contentType:"application/pdf",upsert:true});if(error)throw error;
     const url=sb.storage.from("orcamentos").getPublicUrl(path).data.publicUrl;eRegistrar(d,numero,url,"Enviado");
-    const c=DB.cfg;const msg=`Olá${d.cliente?", "+d.cliente.split(" ")[0]:""}! Aqui é da ${c.empresa||"Nexos 3D"} 😊\n\nSegue o seu orçamento nº ${numero}:\n\n*${d.item}*${d.qtd>1?` — ${d.qtd} unidades`:""}\nValor: *${R(d.total)}*\nPrazo de entrega: ${d.prazo?`${d.prazo} dias úteis (previsão ${dBR(d.entrega)})`:"pronta entrega"}\nVálido até ${dBR(d.validade)}\n\n📄 Orçamento em PDF: ${url}\n\nQualquer dúvida, é só chamar!`;
+    const c=DB.cfg;const msg=`Olá${d.cliente?", "+d.cliente.split(" ")[0]:""}! Aqui é da ${c.empresa||"Nexos 3D"} 😊\n\nSegue o seu orçamento nº ${numero}:\n\n*${d.item}*${d.qtd>1?` — ${d.qtd} unidades`:""}\nValor: *${R(d.total)}*\nPrazo de entrega: ${d.prazo?`${d.prazo} dias úteis (previsão ${dBR(d.entrega)})`:"pronta entrega"}\nVálido até ${dBR(d.validade)}\n\n📄 Orçamento em PDF: ${url}\n\nQualquer dúvida, é só chamar!${d.vend?`\n${d.vend}${d.vendCont?" · "+d.vendCont:""}`:""}`;
     const link=`https://wa.me/${fone}?text=${encodeURIComponent(msg)}`;if(win)win.location.href=link;else location.href=link;
     $("e_msg").innerHTML=`Orçamento ${numero} enviado para o WhatsApp. <a href="${url}" target="_blank" rel="noopener" style="color:var(--g)">Ver PDF</a>`}
   catch(e){console.error(e);if(win)win.close();$("e_msg").innerHTML=`<span class="neg">Não consegui enviar o PDF agora. Use "Baixar PDF" e anexe no WhatsApp.</span>`}};
@@ -1345,18 +1362,18 @@ function renderPainel(){
   const est=DB.catalogo.filter(c=>c.ativo&&num(c.estoque)<=2&&vendidos(c.id)>0).sort((a,b)=>a.estoque-b.estoque).slice(0,8);
   $("d_est").innerHTML=est.length?`<tr><th>Produto</th><th class="n">Estoque</th><th class="n">Vendidos</th></tr>`+est.map(c=>`<tr><td>${esc(c.nome)}</td><td class="n ${c.estoque<=0?"neg":""}">${c.estoque}</td><td class="n">${vendidos(c.id)}</td></tr>`).join(""):`<tr><td class="empty">Nenhum produto vendido com estoque baixo.</td></tr>`;
   const ol=[...DB.orcamentos].sort((a,b)=>(b.numero||"").localeCompare(a.numero||"")).slice(0,8);
-  $("d_orc").innerHTML=ol.length?`<tr><th>Nº</th><th>Cliente</th><th>Item</th><th class="n">Total</th><th>Status</th><th></th></tr>`+ol.map(o=>`<tr data-id="${o.id}"><td>${esc(o.numero)}</td><td>${esc(o.cliente||"—")}</td><td>${esc(o.item)}${o.qtd>1?` ×${o.qtd}`:""}${o.abaixoMin?` <span class="pill bad" title="${esc((o.autorizado||"")+": "+(o.justificativa||""))}">margem ${P(o.margem)}</span>`:""}</td><td class="n">${R(o.total)}</td>
-    <td><select data-ost style="width:auto">${["Rascunho","Enviado","Aprovado","Recusado"].map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select></td><td style="white-space:nowrap"><button class="btn sm sec" data-ab>Abrir</button>${/^https:\/\//.test(o.pdf||"")?` <a href="${esc(o.pdf)}" target="_blank" rel="noopener" style="color:var(--g)">PDF</a>`:""} <button class="btn sm sec" data-del style="color:var(--bad)">Excluir</button></td></tr>`).join(""):`<tr><td class="empty">Nenhum orçamento enviado ainda. Use o Orçamento rápido.</td></tr>`;
+  $("d_orc").innerHTML=ol.length?`<tr><th>Nº</th><th>Cliente</th><th>Responsável</th><th>Item</th><th class="n">Total</th><th>Status</th><th></th></tr>`+ol.map(o=>`<tr data-id="${o.id}"><td>${esc(o.numero)}</td><td>${esc(o.cliente||"—")}</td><td>${esc(o.vendedor||"—")}</td><td>${esc(o.item)}${o.qtd>1?` ×${o.qtd}`:""}${o.abaixoMin?` <span class="pill bad" title="${esc((o.autorizado||"")+": "+(o.justificativa||""))}">margem ${P(o.margem)}</span>`:""}</td><td class="n">${R(o.total)}</td>
+    <td><select data-ost style="width:auto">${["Rascunho","Enviado","Aprovado","Recusado"].map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select></td><td style="white-space:nowrap"><button class="btn sm sec" data-ver>👁 Ver PDF</button> <button class="btn sm sec" data-ab>Abrir</button> <button class="btn sm sec" data-del style="color:var(--bad)">Excluir</button></td></tr>`).join(""):`<tr><td class="empty">Nenhum orçamento enviado ainda. Use o Orçamento rápido.</td></tr>`;
   const ul=[...DB.vendas].sort((a,b)=>b.data.localeCompare(a.data)).slice(0,8);
   $("d_vendas").innerHTML=ul.length?`<tr><th>Data</th><th>Cliente</th><th>Canal</th><th class="n">Receita</th><th>Status</th></tr>`+ul.map(v=>`<tr><td>${fmtData(v.data)}</td><td>${esc(v.cliente||"—")}</td><td>${esc(v.canal)}</td><td class="n">${R(vendaTotais(v).receita)}</td><td><span class="st st-${v.status}">${v.status}</span></td></tr>`).join(""):`<tr><td class="empty">Nenhuma venda ainda.</td></tr>`;
 }
 $("d_mes").addEventListener("input",renderPainel);
-$("d_orc").addEventListener("click",e=>{const tr=e.target.closest("tr[data-id]");if(!tr)return;if(e.target.hasAttribute("data-ab"))return oAbrir(tr.dataset.id);
+$("d_orc").addEventListener("click",e=>{const tr=e.target.closest("tr[data-id]");if(!tr)return;if(e.target.hasAttribute("data-ab"))return oAbrir(tr.dataset.id);if(e.target.hasAttribute("data-ver"))return verRegistro(tr.dataset.id);
   if(e.target.hasAttribute("data-del")){const o=DB.orcamentos.find(x=>x.id===tr.dataset.id);if(!confirm(`Excluir o orçamento ${o.numero}?`))return;DB.orcamentos=DB.orcamentos.filter(x=>x.id!==o.id);if(oEditId===o.id)oEditId=null;save();renderPainel()}});
 $("d_orc").addEventListener("change",e=>{if(!e.target.hasAttribute("data-ost"))return;const o=DB.orcamentos.find(x=>x.id===e.target.closest("tr").dataset.id);o.status=e.target.value;save();renderPainel()});
 
 function renderAll(){opts();renderFil();renderImpr();renderEmb();renderPecas();$("p_margem").placeholder=DB.cfg.margem;calc();
-  if(curTab==="orcamento"){oOpts();oCalc(false);eSync();renderOrcList()}if(curTab==="painel")renderPainel();if(curTab==="catalogo")renderCat();if(curTab==="vendas"){renderItens();renderVendas()}if(curTab==="financeiro"){lCats();renderFin()}if(curTab==="config")renderCfgSocios();}
+  if(curTab==="orcamento"){oOpts();vendLoad();oCalc(false);eSync();renderOrcList()}if(curTab==="painel")renderPainel();if(curTab==="catalogo")renderCat();if(curTab==="vendas"){renderItens();renderVendas()}if(curTab==="financeiro"){lCats();renderFin()}if(curTab==="config")renderCfgSocios();}
 function syncCfgInputs(){document.querySelectorAll("[data-c]").forEach(inp=>inp.value=DB.cfg[inp.dataset.c]);document.querySelectorAll("[data-ct]").forEach(inp=>inp.value=DB.cfg[inp.dataset.ct]||"")}
 async function iniciar(){
   try{await pull()}catch(e){console.error(e);status("Sem conexão com o banco: usando dados deste navegador",true)}
