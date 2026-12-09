@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexos 3D · Precificação</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1c2230;--mut:#6b7385;--line:#e3e6ec;--acc:#ff6b2c;--acc2:#1f3a5f;--ok:#1a8a4a;--bad:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:var(--acc2);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700}
+header h1 span{color:var(--acc)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;border:0;color:#cfd8e6;padding:8px 12px;border-radius:6px;cursor:pointer;font-size:14px}
+nav button.on{background:rgba(255,255,255,.14);color:#fff}
+main{max-width:1180px;margin:0 auto;padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+h2{font-size:16px;margin:0 0 12px}
+h3{font-size:14px;margin:14px 0 8px;color:var(--mut);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+input,select{font:inherit;padding:8px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);min-width:0}
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
+.btn{background:var(--acc);color:#fff;border:0;padding:9px 14px;border-radius:6px;cursor:pointer;font-weight:600;font-size:13px}
+.btn.sec{background:#e9edf3;color:var(--ink)}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn.del{background:transparent;color:var(--bad);padding:4px 6px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mut);font-weight:600;font-size:12px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td input,td select{padding:5px 6px;width:100%}
+.tw{overflow-x:auto}
+.hint{color:var(--mut);font-size:12px;margin:4px 0 0}
+.warn{background:#fff4e5;border:1px solid #ffd9a8;color:#7a4a00;padding:8px 10px;border-radius:6px;font-size:12px;margin-top:8px}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;background:#eef1f6;font-size:11px;color:var(--mut)}
+.pill.bad{background:#fde8e6;color:var(--bad)}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.res{grid-template-columns:1fr}}
+.brk td{padding:6px}
+.brk tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+.prices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.price{border:1px solid var(--line);border-radius:8px;padding:12px;text-align:center}
+.price .ch{font-size:12px;color:var(--mut)}
+.price .v{font-size:22px;font-weight:800;margin:4px 0;color:var(--acc2)}
+.price .s{font-size:11px;color:var(--mut)}
+.drop{border:2px dashed var(--line);border-radius:8px;padding:18px;text-align:center;color:var(--mut);cursor:pointer}
+.drop.over{border-color:var(--acc);background:#fff7f2}
+.empty{color:var(--mut);text-align:center;padding:16px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Nexos <span>3D</span> · Precificação</h1>
+  <nav id="nav">
+    <button data-t="pecas" class="on">Peças</button>
+    <button data-t="filamentos">Filamentos</button>
+    <button data-t="impressoras">Impressoras</button>
+    <button data-t="embalagens">Embalagens</button>
+    <button data-t="config">Configurações</button>
+  </nav>
+</header>
+<main>
+
+<!-- PEÇAS -->
+<section id="t-pecas">
+  <div class="card">
+    <h2 id="pecaTitulo">Nova peça</h2>
+    <div class="grid">
+      <label style="grid-column:span 2">Nome da peça<input id="p_nome" placeholder="Ex.: Suporte de headset"></label>
+      <label>Filamento<select id="p_fil"></select></label>
+      <label>Peso (g)<input id="p_peso" type="number" step="0.1" min="0"></label>
+      <label>Tempo – horas<input id="p_h" type="number" min="0" step="1" value="0"></label>
+      <label>Tempo – minutos<input id="p_m" type="number" min="0" max="59" step="1" value="0"></label>
+      <label>Impressora<select id="p_imp"></select></label>
+      <label>Embalagem<select id="p_emb"></select></label>
+      <label>Peças por impressão<input id="p_qtd" type="number" min="1" step="1" value="1"></label>
+      <label>Mão de obra (min)<input id="p_mo" type="number" min="0" step="1" value="10"></label>
+      <label>Outros custos (R$)<input id="p_outros" type="number" min="0" step="0.01" value="0"></label>
+      <label>Margem de lucro (%)<input id="p_margem" type="number" min="0" step="1"></label>
+    </div>
+    <p class="hint">Peso e tempo: use os valores do fatiador (Bambu Studio, Orca, Cura…). Se a impressão rende várias peças, informe o total da mesa e a quantidade de peças.</p>
+    <div class="res" style="margin-top:16px">
+      <div>
+        <h3>Custo por peça</h3>
+        <table class="brk" id="brk"></table>
+      </div>
+      <div>
+        <h3>Preço sugerido</h3>
+        <div class="prices" id="prices"></div>
+        <div id="pwarn"></div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn" id="p_save">Salvar peça</button>
+      <button class="btn sec" id="p_new">Limpar</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Peças cadastradas</h2>
+    <div class="tw"><table id="tblPecas"></table></div>
+  </div>
+</section>
+
+<!-- FILAMENTOS -->
+<section id="t-filamentos" class="hide">
+  <div class="card">
+    <h2>Importar XML da nota fiscal (NF-e)</h2>
+    <div class="drop" id="drop">Arraste aqui o XML da compra de filamento, ou <b>clique para escolher</b> (aceita vários arquivos)
+      <input type="file" id="xmlIn" accept=".xml,text/xml" multiple class="hide">
+    </div>
+    <div id="imp" class="hide">
+      <h3 id="impTit"></h3>
+      <p class="hint">Confira cada item. Frete, seguro, IPI e descontos da nota já entram no custo. Quando o peso do rolo não está na descrição, preencha à mão. Itens sem peso não são importados.</p>
+      <div class="tw"><table id="tblImp"></table></div>
+      <div class="row"><button class="btn" id="impOk">Importar itens marcados</button><button class="btn sec" id="impCancel">Cancelar</button></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Cadastro manual</h2>
+    <div class="grid">
+      <label style="grid-column:span 2">Descrição<input id="f_nome" placeholder="Ex.: PLA Silk Dourado"></label>
+      <label>Material<select id="f_mat"></select></label>
+      <label>Cor<input id="f_cor"></label>
+      <label>Peso do rolo (g)<input id="f_peso" type="number" value="1000"></label>
+      <label>Custo por rolo (R$)<input id="f_custo" type="number" step="0.01"></label>
+      <label>Qtd. rolos<input id="f_qtd" type="number" value="1" min="1"></label>
+      <label>Fornecedor<input id="f_forn"></label>
+    </div>
+    <div class="row"><button class="btn" id="f_add">Adicionar filamento</button></div>
+  </div>
+  <div class="card">
+    <h2>Filamentos</h2>
+    <div class="tw"><table id="tblFil"></table></div>
+  </div>
+</section>
+
+<!-- IMPRESSORAS -->
+<section id="t-impressoras" class="hide">
+  <div class="card">
+    <h2>Cadastrar impressora</h2>
+    <div class="grid">
+      <label style="grid-column:span 2">Nome / modelo<input id="i_nome" placeholder="Ex.: Bambu Lab A1"></label>
+      <label>Potência média (W)<input id="i_pot" type="number" value="150"></label>
+      <label>Valor pago (R$)<input id="i_valor" type="number" step="0.01"></label>
+      <label>Vida útil (horas)<input id="i_vida" type="number" value="6000"></label>
+      <label>Manutenção (R$/hora)<input id="i_man" type="number" step="0.01" value="0.30"></label>
+    </div>
+    <p class="hint">A depreciação por hora é o valor pago dividido pela vida útil. Manutenção por hora cobre bicos, correias, PEI e outras peças de desgaste.</p>
+    <div class="row"><button class="btn" id="i_add">Salvar impressora</button></div>
+  </div>
+  <div class="card"><h2>Impressoras</h2><div class="tw"><table id="tblImpr"></table></div></div>
+</section>
+
+<!-- EMBALAGENS -->
+<section id="t-embalagens" class="hide">
+  <div class="card">
+    <h2>Cadastrar embalagem</h2>
+    <div class="grid">
+      <label style="grid-column:span 2">Descrição<input id="e_nome" placeholder="Ex.: Caixa 20x15x10 + plástico bolha"></label>
+      <label>Custo por unidade (R$)<input id="e_custo" type="number" step="0.01"></label>
+      <label>Dimensões (opcional)<input id="e_dim" placeholder="20x15x10 cm"></label>
+    </div>
+    <div class="row"><button class="btn" id="e_add">Salvar embalagem</button></div>
+  </div>
+  <div class="card"><h2>Embalagens</h2><div class="tw"><table id="tblEmb"></table></div></div>
+</section>
+
+<!-- CONFIG -->
+<section id="t-config" class="hide">
+  <div class="card">
+    <h2>Custos gerais</h2>
+    <div class="grid">
+      <label>Energia (R$/kWh)<input data-c="kwh" type="number" step="0.01"></label>
+      <label>Mão de obra (R$/hora)<input data-c="moHora" type="number" step="0.01"></label>
+      <label>Taxa de falha (%)<input data-c="falha" type="number" step="1"></label>
+      <label>Margem padrão (%)<input data-c="margem" type="number" step="1"></label>
+      <label>Imposto sobre venda (%)<input data-c="imposto" type="number" step="0.1"></label>
+    </div>
+    <p class="hint">A taxa de falha encarece o material e a energia para cobrir impressões perdidas. Imposto: se você é MEI, o DAS é fixo, então deixe 0.</p>
+  </div>
+  <div class="card">
+    <h2>Taxas dos canais de venda</h2>
+    <div class="warn">As taxas do Mercado Livre e da Shopee mudam com frequência e dependem da categoria e do tipo de anúncio. Confira os valores atuais no painel de cada plataforma e atualize aqui.</div>
+    <h3>Mercado Livre</h3>
+    <div class="grid">
+      <label>Comissão (%)<input data-c="mlPct" type="number" step="0.1"></label>
+      <label>Taxa fixa por venda (R$)<input data-c="mlFixo" type="number" step="0.01"></label>
+    </div>
+    <h3>Shopee</h3>
+    <div class="grid">
+      <label>Comissão + serviço (%)<input data-c="shPct" type="number" step="0.1"></label>
+      <label>Taxa fixa por item (R$)<input data-c="shFixo" type="number" step="0.01"></label>
+    </div>
+    <h3>Venda direta (Pix / WhatsApp)</h3>
+    <div class="grid">
+      <label>Taxa de pagamento (%)<input data-c="dirPct" type="number" step="0.1"></label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Backup</h2>
+    <p class="hint">Os dados ficam salvos neste navegador. Exporte um backup de vez em quando, e use a importação para levar os dados para outro computador ou celular.</p>
+    <div class="row">
+      <button class="btn" id="bkExp">Exportar backup (.json)</button>
+      <button class="btn sec" id="bkImpBtn">Importar backup</button>
+      <input type="file" id="bkImp" accept=".json" class="hide">
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const MATS=["PLA","PLA+","PLA Silk","PETG","ABS","ASA","TPU","Nylon","PC","Resina","Outro"];
+const DEF={filamentos:[],impressoras:[],embalagens:[],pecas:[],cfg:{kwh:0.95,moHora:20,falha:5,margem:100,imposto:0,mlPct:0,mlFixo:0,shPct:0,shFixo:0,dirPct:0}};
+const KEY="nexos3d_v1";
+let DB;
+try{DB=JSON.parse(localStorage.getItem(KEY))||structuredClone(DEF)}catch(e){DB=structuredClone(DEF)}
+DB.cfg=Object.assign({},DEF.cfg,DB.cfg||{});
+for(const k of["filamentos","impressoras","embalagens","pecas"])DB[k]=DB[k]||[];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){alert("Não foi possível salvar neste navegador.")}};
+const $=id=>document.getElementById(id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:0};
+const R=v=>(isFinite(v)?v:0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// Tabs
+$("nav").onclick=e=>{const t=e.target.dataset.t;if(!t)return;
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hide",s.id!=="t-"+t));
+  renderAll();};
+
+// ---------- FILAMENTOS ----------
+$("f_mat").innerHTML=MATS.map(m=>`<option>${m}</option>`).join("");
+const filCustoG=f=>f.pesoRolo>0?f.custoRolo/f.pesoRolo:0;
+const filLabel=f=>`${f.nome}${f.cor?" · "+f.cor:""} — ${R(filCustoG(f)*1000)}/kg`;
+$("f_add").onclick=()=>{
+  const f={id:uid(),nome:$("f_nome").value.trim(),material:$("f_mat").value,cor:$("f_cor").value.trim(),pesoRolo:num($("f_peso").value),custoRolo:num($("f_custo").value),qtd:num($("f_qtd").value)||1,fornecedor:$("f_forn").value.trim(),nf:"",data:new Date().toISOString().slice(0,10)};
+  if(!f.nome||!f.pesoRolo||!f.custoRolo)return alert("Preencha descrição, peso do rolo e custo.");
+  DB.filamentos.push(f);save();["f_nome","f_cor","f_custo","f_forn"].forEach(i=>$(i).value="");renderAll();};
+function renderFil(){
+  const t=$("tblFil");
+  if(!DB.filamentos.length){t.innerHTML=`<tr><td class="empty">Nenhum filamento ainda. Importe um XML ou cadastre manualmente.</td></tr>`;return}
+  t.innerHTML=`<tr><th>Descrição</th><th>Material</th><th>Cor</th><th class="n">Rolo (g)</th><th class="n">Custo/rolo</th><th class="n">R$/kg</th><th class="n">Qtd</th><th>Fornecedor / NF</th><th>Data</th><th></th></tr>`+
+  DB.filamentos.map(f=>`<tr data-id="${f.id}">
+    <td><input data-k="nome" value="${esc(f.nome)}"></td>
+    <td><select data-k="material">${MATS.map(m=>`<option ${m===f.material?"selected":""}>${m}</option>`).join("")}</select></td>
+    <td><input data-k="cor" value="${esc(f.cor)}"></td>
+    <td class="n"><input data-k="pesoRolo" type="number" value="${f.pesoRolo}"></td>
+    <td class="n"><input data-k="custoRolo" type="number" step="0.01" value="${f.custoRolo.toFixed(2)}"></td>
+    <td class="n">${R(filCustoG(f)*1000)}</td>
+    <td class="n">${f.qtd}</td>
+    <td>${esc(f.fornecedor)}${f.nf?` <span class="pill">NF ${esc(f.nf)}</span>`:""}</td>
+    <td>${esc(f.data)}</td>
+    <td><button class="btn del" data-del>✕</button></td></tr>`).join("");
+}
+$("tblFil").addEventListener("change",e=>{const tr=e.target.closest("tr");const f=DB.filamentos.find(x=>x.id===tr?.dataset.id);if(!f)return;const k=e.target.dataset.k;f[k]=["pesoRolo","custoRolo"].includes(k)?num(e.target.value):e.target.value;save();setTimeout(renderAll);});
+$("tblFil").addEventListener("click",e=>{if(!e.target.hasAttribute("data-del"))return;const id=e.target.closest("tr").dataset.id;if(DB.pecas.some(p=>p.filId===id)&&!confirm("Há peças usando este filamento. Remover mesmo assim?"))return;DB.filamentos=DB.filamentos.filter(x=>x.id!==id);save();renderAll();});
+
+// ---------- XML NF-e ----------
+let pend=[];
+const drop=$("drop");
+drop.onclick=()=>$("xmlIn").click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add("over")};
+drop.ondragleave=()=>drop.classList.remove("over");
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");readXmls(e.dataTransfer.files)};
+$("xmlIn").onchange=e=>{readXmls(e.target.files);e.target.value=""};
+const tag=(el,n)=>{const x=el.getElementsByTagNameNS("*",n)[0]||el.getElementsByTagName(n)[0];return x?x.textContent.trim():""};
+function guessPeso(desc){
+  const d=desc.toUpperCase().replace(",",".");
+  let m=d.match(/(\d+(?:\.\d+)?)\s*(KG|KGS|KILO)/);if(m)return num(m[1])*1000;
+  m=d.match(/(\d+(?:\.\d+)?)\s*(G|GR|GRS|GRAMAS)\b/);if(m&&num(m[1])>=50)return num(m[1]);
+  return 0;
+}
+function guessMat(desc){const d=desc.toUpperCase();
+  if(/PLA/.test(d)&&/SILK/.test(d))return"PLA Silk";if(/PLA\s*\+|PLA PLUS/.test(d))return"PLA+";
+  for(const m of["PETG","ABS","ASA","TPU","NYLON","PLA","PC"])if(new RegExp("\\b"+m+"\\b").test(d))return m==="NYLON"?"Nylon":m;
+  if(/RESINA/.test(d))return"Resina";return"Outro";}
+function guessCor(desc){const cores=["PRETO","BRANCO","CINZA","VERMELHO","AZUL","VERDE","AMARELO","LARANJA","ROXO","ROSA","DOURADO","PRATA","MARROM","BEGE","TRANSPARENTE","NATURAL","COBRE","BRONZE","PINK","BLACK","WHITE"];
+  const d=desc.toUpperCase();const c=cores.find(c=>d.includes(c));return c?c.charAt(0)+c.slice(1).toLowerCase():"";}
+async function readXmls(files){
+  pend=[];let notas=[];
+  for(const file of files){
+    const txt=await file.text();
+    const doc=new DOMParser().parseFromString(txt,"text/xml");
+    if(doc.getElementsByTagName("parsererror").length){alert(`${file.name}: XML inválido.`);continue}
+    const dets=[...doc.getElementsByTagNameNS("*","det")];
+    if(!dets.length){alert(`${file.name}: não encontrei itens de NF-e neste arquivo.`);continue}
+    const emit=doc.getElementsByTagNameNS("*","emit")[0];
+    const forn=emit?(tag(emit,"xFant")||tag(emit,"xNome")):"";
+    const ide=doc.getElementsByTagNameNS("*","ide")[0];
+    const nNF=ide?tag(ide,"nNF"):"";const dt=ide?(tag(ide,"dhEmi")||tag(ide,"dEmi")).slice(0,10):"";
+    notas.push(nNF||file.name);
+    for(const det of dets){
+      const prod=det.getElementsByTagNameNS("*","prod")[0];if(!prod)continue;
+      const desc=tag(prod,"xProd");const q=num(tag(prod,"qCom"))||1;const un=tag(prod,"uCom").toUpperCase();
+      const imp=det.getElementsByTagNameNS("*","imposto")[0];
+      const ipi=imp?num(tag(imp.getElementsByTagNameNS("*","IPI")[0]||imp,"vIPI")):0;
+      const total=num(tag(prod,"vProd"))+num(tag(prod,"vFrete"))+num(tag(prod,"vSeg"))+num(tag(prod,"vOutro"))-num(tag(prod,"vDesc"))+ipi;
+      let qtd=q,peso=guessPeso(desc);
+      if(un==="KG"||un==="KGS"){peso=peso||1000;qtd=q*1000/peso;}
+      if(un==="G"||un==="GR"){peso=peso||1000;qtd=q/peso;}
+      qtd=Math.max(qtd,0.0001);
+      pend.push({sel:true,nome:desc,material:guessMat(desc),cor:guessCor(desc),pesoRolo:peso,custoRolo:total/qtd,qtd:+qtd.toFixed(3),fornecedor:forn,nf:nNF,data:dt||new Date().toISOString().slice(0,10)});
+    }
+  }
+  if(!pend.length)return;
+  $("impTit").textContent=`${pend.length} item(ns) encontrados · NF ${notas.join(", ")}`;
+  renderImp();$("imp").classList.remove("hide");
+}
+function renderImp(){
+  $("tblImp").innerHTML=`<tr><th></th><th>Descrição</th><th>Material</th><th>Cor</th><th class="n">Peso do rolo (g)</th><th class="n">Custo/rolo (c/ frete e imp.)</th><th class="n">Qtd</th><th class="n">R$/kg</th></tr>`+
+  pend.map((p,i)=>`<tr data-i="${i}">
+    <td><input type="checkbox" data-k="sel" ${p.sel?"checked":""}></td>
+    <td><input data-k="nome" value="${esc(p.nome)}"></td>
+    <td><select data-k="material">${MATS.map(m=>`<option ${m===p.material?"selected":""}>${m}</option>`).join("")}</select></td>
+    <td><input data-k="cor" value="${esc(p.cor)}"></td>
+    <td class="n"><input data-k="pesoRolo" type="number" value="${p.pesoRolo||""}" placeholder="preencher">${p.pesoRolo?"":'<span class="pill bad">sem peso</span>'}</td>
+    <td class="n"><input data-k="custoRolo" type="number" step="0.01" value="${p.custoRolo.toFixed(2)}"></td>
+    <td class="n">${p.qtd}</td>
+    <td class="n">${p.pesoRolo?R(p.custoRolo/p.pesoRolo*1000):"—"}</td></tr>`).join("");
+}
+$("tblImp").addEventListener("change",e=>{const i=e.target.closest("tr")?.dataset.i;if(i==null)return;const p=pend[i],k=e.target.dataset.k;
+  p[k]=k==="sel"?e.target.checked:["pesoRolo","custoRolo"].includes(k)?num(e.target.value):e.target.value;setTimeout(renderImp);});
+$("impOk").onclick=()=>{const ok=pend.filter(p=>p.sel&&p.pesoRolo>0&&p.custoRolo>0);const sem=pend.filter(p=>p.sel&&!(p.pesoRolo>0));
+  if(sem.length&&!confirm(`${sem.length} item(ns) sem peso do rolo não serão importados. Continuar?`))return;
+  ok.forEach(p=>{const{sel,...f}=p;DB.filamentos.push({id:uid(),...f})});save();pend=[];$("imp").classList.add("hide");renderAll();alert(`${ok.length} filamento(s) importado(s).`);};
+$("impCancel").onclick=()=>{pend=[];$("imp").classList.add("hide")};
+
+// ---------- IMPRESSORAS ----------
+const impHora=i=>(i.vida>0?i.valor/i.vida:0)+i.man;
+$("i_add").onclick=()=>{const i={id:uid(),nome:$("i_nome").value.trim(),pot:num($("i_pot").value),valor:num($("i_valor").value),vida:num($("i_vida").value),man:num($("i_man").value)};
+  if(!i.nome)return alert("Informe o nome da impressora.");DB.impressoras.push(i);save();$("i_nome").value="";$("i_valor").value="";renderAll();};
+function renderImpr(){const t=$("tblImpr");
+  if(!DB.impressoras.length){t.innerHTML=`<tr><td class="empty">Nenhuma impressora cadastrada.</td></tr>`;return}
+  t.innerHTML=`<tr><th>Nome</th><th class="n">Potência (W)</th><th class="n">Valor pago</th><th class="n">Vida útil (h)</th><th class="n">Manut. R$/h</th><th class="n">Custo máquina/h</th><th></th></tr>`+
+  DB.impressoras.map(i=>`<tr data-id="${i.id}"><td><input data-k="nome" value="${esc(i.nome)}"></td>
+   <td class="n"><input data-k="pot" type="number" value="${i.pot}"></td><td class="n"><input data-k="valor" type="number" step="0.01" value="${i.valor}"></td>
+   <td class="n"><input data-k="vida" type="number" value="${i.vida}"></td><td class="n"><input data-k="man" type="number" step="0.01" value="${i.man}"></td>
+   <td class="n">${R(impHora(i))}</td><td><button class="btn del" data-del>✕</button></td></tr>`).join("");}
+$("tblImpr").addEventListener("change",e=>{const tr=e.target.closest("tr");const i=DB.impressoras.find(x=>x.id===tr?.dataset.id);if(!i)return;const k=e.target.dataset.k;i[k]=k==="nome"?e.target.value:num(e.target.value);save();setTimeout(renderAll);});
+$("tblImpr").addEventListener("click",e=>{if(!e.target.hasAttribute("data-del"))return;const id=e.target.closest("tr").dataset.id;DB.impressoras=DB.impressoras.filter(x=>x.id!==id);save();renderAll();});
+
+// ---------- EMBALAGENS ----------
+$("e_add").onclick=()=>{const x={id:uid(),nome:$("e_nome").value.trim(),custo:num($("e_custo").value),dim:$("e_dim").value.trim()};
+  if(!x.nome)return alert("Informe a descrição.");DB.embalagens.push(x);save();["e_nome","e_custo","e_dim"].forEach(i=>$(i).value="");renderAll();};
+function renderEmb(){const t=$("tblEmb");
+  if(!DB.embalagens.length){t.innerHTML=`<tr><td class="empty">Nenhuma embalagem cadastrada.</td></tr>`;return}
+  t.innerHTML=`<tr><th>Descrição</th><th>Dimensões</th><th class="n">Custo</th><th></th></tr>`+
+  DB.embalagens.map(x=>`<tr data-id="${x.id}"><td><input data-k="nome" value="${esc(x.nome)}"></td><td><input data-k="dim" value="${esc(x.dim)}"></td>
+   <td class="n"><input data-k="custo" type="number" step="0.01" value="${x.custo}"></td><td><button class="btn del" data-del>✕</button></td></tr>`).join("");}
+$("tblEmb").addEventListener("change",e=>{const tr=e.target.closest("tr");const x=DB.embalagens.find(y=>y.id===tr?.dataset.id);if(!x)return;const k=e.target.dataset.k;x[k]=k==="custo"?num(e.target.value):e.target.value;save();setTimeout(renderAll);});
+$("tblEmb").addEventListener("click",e=>{if(!e.target.hasAttribute("data-del"))return;const id=e.target.closest("tr").dataset.id;DB.embalagens=DB.embalagens.filter(x=>x.id!==id);save();renderAll();});
+
+// ---------- CONFIG ----------
+document.querySelectorAll("[data-c]").forEach(inp=>{inp.value=DB.cfg[inp.dataset.c];inp.oninput=()=>{DB.cfg[inp.dataset.c]=num(inp.value);save();calc()}});
+$("bkExp").onclick=()=>{const b=new Blob([JSON.stringify(DB,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`nexos3d-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();};
+$("bkImpBtn").onclick=()=>$("bkImp").click();
+$("bkImp").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.cfg)throw 0;if(!confirm("Substituir todos os dados atuais pelo backup?"))return;DB=Object.assign(structuredClone(DEF),d);DB.cfg=Object.assign({},DEF.cfg,d.cfg);save();location.reload();}catch(_){alert("Arquivo de backup inválido.")}};
+
+// ---------- PEÇAS ----------
+let editId=null;
+const pIds=["p_nome","p_fil","p_peso","p_h","p_m","p_imp","p_emb","p_qtd","p_mo","p_outros","p_margem"];
+function opts(){
+  const keep=id=>$(id).value;
+  const f=keep("p_fil"),i=keep("p_imp"),e=keep("p_emb");
+  $("p_fil").innerHTML=DB.filamentos.length?DB.filamentos.map(x=>`<option value="${x.id}">${esc(filLabel(x))}</option>`).join(""):`<option value="">— cadastre um filamento —</option>`;
+  $("p_imp").innerHTML=DB.impressoras.length?DB.impressoras.map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join(""):`<option value="">— cadastre uma impressora —</option>`;
+  $("p_emb").innerHTML=`<option value="">Sem embalagem</option>`+DB.embalagens.map(x=>`<option value="${x.id}">${esc(x.nome)} (${R(x.custo)})</option>`).join("");
+  if(f&&DB.filamentos.some(x=>x.id===f))$("p_fil").value=f;
+  if(i&&DB.impressoras.some(x=>x.id===i))$("p_imp").value=i;
+  if(e)$("p_emb").value=e;
+}
+function readP(){return{nome:$("p_nome").value.trim(),filId:$("p_fil").value,peso:num($("p_peso").value),h:num($("p_h").value),m:num($("p_m").value),impId:$("p_imp").value,embId:$("p_emb").value,qtd:Math.max(1,num($("p_qtd").value)),mo:num($("p_mo").value),outros:num($("p_outros").value),margem:$("p_margem").value===""?DB.cfg.margem:num($("p_margem").value)}}
+function custo(p){
+  const c=DB.cfg,f=DB.filamentos.find(x=>x.id===p.filId),imp=DB.impressoras.find(x=>x.id===p.impId),emb=DB.embalagens.find(x=>x.id===p.embId);
+  const horas=p.h+p.m/60,falha=1+c.falha/100,q=p.qtd;
+  const mat=(f?filCustoG(f)*p.peso:0)*falha/q;
+  const ener=(imp?imp.pot/1000*horas*c.kwh:0)*falha/q;
+  const maq=(imp?impHora(imp)*horas:0)/q;
+  const mo=c.moHora*p.mo/60/q;
+  const em=emb?emb.custo:0;
+  const out=p.outros/q;
+  const total=mat+ener+maq+mo+em+out;
+  const base=total*(1+p.margem/100);
+  const tax=c.imposto/100;
+  const preco=(pct,fixo)=>{const d=1-pct/100-tax;return d>0?(base+fixo)/d:NaN};
+  return{f,imp,emb,horas,mat,ener,maq,mo,em,out,total,lucro:base-total,
+    direto:preco(c.dirPct,0),ml:preco(c.mlPct,c.mlFixo),sh:preco(c.shPct,c.shFixo)};
+}
+function calc(){
+  const p=readP(),r=custo(p);
+  $("brk").innerHTML=[["Filamento"+(r.f?` (${p.peso} g ÷ ${p.qtd})`:""),r.mat],["Energia",r.ener],["Máquina (depreciação + manutenção)",r.maq],["Mão de obra",r.mo],["Embalagem",r.em],["Outros",r.out]]
+   .map(([a,b])=>`<tr><td>${a}</td><td class="n">${R(b)}</td></tr>`).join("")+`<tr class="tot"><td>Custo total</td><td class="n">${R(r.total)}</td></tr>
+   <tr><td>Lucro desejado (${p.margem}%)</td><td class="n">${R(r.lucro)}</td></tr>`;
+  const card=(n,v,s)=>`<div class="price"><div class="ch">${n}</div><div class="v">${isNaN(v)?"—":R(v)}</div><div class="s">${s}</div></div>`;
+  const c=DB.cfg;
+  $("prices").innerHTML=card("Venda direta",r.direto,`taxa ${c.dirPct}%`)+card("Mercado Livre",r.ml,`${c.mlPct}% + ${R(c.mlFixo)}`)+card("Shopee",r.sh,`${c.shPct}% + ${R(c.shFixo)}`);
+  const w=[];if(!r.f)w.push("Selecione um filamento.");if(!r.imp)w.push("Selecione uma impressora.");if(!c.mlPct&&!c.shPct)w.push("Taxas do Mercado Livre e da Shopee estão em 0%: preencha em Configurações.");
+  $("pwarn").innerHTML=w.length?`<div class="warn">${w.join("<br>")}</div>`:"";
+}
+pIds.forEach(id=>$(id).addEventListener("input",calc));
+function clearP(){editId=null;$("pecaTitulo").textContent="Nova peça";["p_nome","p_peso","p_margem"].forEach(i=>$(i).value="");$("p_h").value=0;$("p_m").value=0;$("p_qtd").value=1;$("p_mo").value=10;$("p_outros").value=0;$("p_margem").placeholder=DB.cfg.margem;calc();}
+$("p_new").onclick=clearP;
+$("p_save").onclick=()=>{const p=readP();if(!p.nome)return alert("Dê um nome para a peça.");if(!p.filId||!p.impId)return alert("Selecione filamento e impressora.");if(!p.peso)return alert("Informe o peso.");
+  p.margem=$("p_margem").value===""?null:p.margem;
+  if(editId){Object.assign(DB.pecas.find(x=>x.id===editId),p)}else DB.pecas.push({id:uid(),...p});save();clearP();renderAll();};
+function renderPecas(){const t=$("tblPecas");
+  if(!DB.pecas.length){t.innerHTML=`<tr><td class="empty">Nenhuma peça salva.</td></tr>`;return}
+  t.innerHTML=`<tr><th>Peça</th><th class="n">Peso</th><th class="n">Tempo</th><th class="n">Custo</th><th class="n">Direto</th><th class="n">Mercado Livre</th><th class="n">Shopee</th><th></th></tr>`+
+  DB.pecas.map(p=>{const q={...p,margem:p.margem==null?DB.cfg.margem:p.margem};const r=custo(q);
+    return`<tr data-id="${p.id}"><td>${esc(p.nome)}${p.qtd>1?` <span class="pill">${p.qtd}/mesa</span>`:""}</td><td class="n">${p.peso} g</td><td class="n">${p.h}h${String(p.m).padStart(2,"0")}</td>
+    <td class="n">${R(r.total)}</td><td class="n">${R(r.direto)}</td><td class="n">${R(r.ml)}</td><td class="n">${R(r.sh)}</td>
+    <td><button class="btn sm sec" data-ed>Editar</button><button class="btn del" data-del>✕</button></td></tr>`}).join("");}
+$("tblPecas").addEventListener("click",e=>{const tr=e.target.closest("tr");const id=tr?.dataset.id;if(!id)return;
+  if(e.target.hasAttribute("data-del")){if(!confirm("Excluir esta peça?"))return;DB.pecas=DB.pecas.filter(x=>x.id!==id);save();renderAll();return}
+  if(e.target.hasAttribute("data-ed")){const p=DB.pecas.find(x=>x.id===id);editId=id;$("pecaTitulo").textContent="Editando: "+p.nome;
+    $("p_nome").value=p.nome;$("p_fil").value=p.filId;$("p_peso").value=p.peso;$("p_h").value=p.h;$("p_m").value=p.m;$("p_imp").value=p.impId;$("p_emb").value=p.embId||"";$("p_qtd").value=p.qtd;$("p_mo").value=p.mo;$("p_outros").value=p.outros;$("p_margem").value=p.margem??"";calc();scrollTo({top:0,behavior:"smooth"});}});
+
+function renderAll(){opts();renderFil();renderImpr();renderEmb();renderPecas();$("p_margem").placeholder=DB.cfg.margem;calc();}
+renderAll();
+</script>
+</body>
+</html>
