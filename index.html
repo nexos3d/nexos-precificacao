@@ -47,12 +47,13 @@ td input,td select{padding:5px 6px;width:100%}
 .warn{background:rgba(255,184,77,.08);border:1px solid rgba(255,184,77,.35);color:#ffd59a;padding:8px 10px;border-radius:8px;font-size:12px;margin-top:8px}
 .pill{display:inline-block;padding:2px 8px;border-radius:99px;background:rgba(122,96,255,.15);font-size:11px;color:#c9c2ff}
 .pill.bad{background:rgba(255,93,115,.15);color:var(--bad)}
-.res{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media(max-width:800px){.res{grid-template-columns:1fr}}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.grid>*,.res>*{min-width:0}select,input,textarea{max-width:100%}
+@media(max-width:800px){.res{grid-template-columns:minmax(0,1fr)}}
 .brk td{padding:6px}
 .brk tr.tot td{font-weight:800;border-top:1px solid var(--b)}
 .prices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-@media(max-width:520px){.prices{grid-template-columns:1fr}}
+@media(max-width:520px){.prices{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.price{padding:10px 4px}.price .v{font-size:16px}.price .s{font-size:10px}}
 .price{border:1px solid var(--line);border-radius:12px;padding:14px 10px;text-align:center;background:#0a0a12;position:relative;overflow:hidden}
 .price::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:var(--grad)}
 .price .ch{font-size:12px;color:var(--mut)}
@@ -102,6 +103,16 @@ td input,td select{padding:5px 6px;width:100%}
 .tot-venda span{display:block;font-size:11px;color:var(--mut)}.tot-venda b{font-size:16px;font-variant-numeric:tabular-nums}
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
 .filters label{min-width:140px}
+@media(max-width:600px){
+  header{position:static;padding:10px 14px;gap:10px}
+  main{padding:14px 12px}.subnav{padding:10px 12px 0}
+  .grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  body{overflow-x:hidden}
+  .grid label[style*="span 2"]{grid-column:1/-1!important}
+  #t-orcamento .res>.card:last-child{order:-1}
+  .card{padding:14px}
+  .price .v{font-size:15px!important}.price{padding:10px 4px!important}
+}
 #sync{margin-left:auto;font-size:12px;color:var(--g)}
 #sync.err{color:var(--bad)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b1b2b;border:1px solid var(--line);color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:30}
@@ -119,7 +130,8 @@ td input,td select{padding:5px 6px;width:100%}
   <span id="sync"></span>
 </header>
 <div class="subnav" id="subnav">
-  <button data-t="pecas" class="on">Peças</button>
+  <button data-t="orcamento" class="on">⚡ Orçamento rápido</button>
+  <button data-t="pecas">Peças</button>
   <button data-t="filamentos">Filamentos</button>
   <button data-t="impressoras">Impressoras</button>
   <button data-t="embalagens">Embalagens</button>
@@ -128,7 +140,68 @@ td input,td select{padding:5px 6px;width:100%}
 <main>
 
 <!-- PEÇAS -->
-<section id="t-pecas">
+<!-- ================= ORÇAMENTO RÁPIDO ================= -->
+<section id="t-orcamento" class="hide">
+  <div class="card">
+    <h2>Orçamento rápido</h2>
+    <p class="hint" style="margin-top:-6px">Para dar preço na hora, sem fatiador. Envie o arquivo da peça ou digite as medidas.</p>
+    <div class="drop" id="o_drop" style="margin-top:12px">Toque para escolher o arquivo da peça, ou arraste aqui<br><span style="font-size:12px">STL ou 3MF (como os do MakerWorld/Thingiverse). Arquivo já fatiado do Bambu (.gcode.3mf ou .gcode) traz peso e tempo exatos.</span>
+      <input type="file" id="o_file" accept=".stl,.3mf,.gcode,.STL,.3MF" class="hide">
+    </div>
+    <div id="o_info" class="hint" style="margin-top:8px"></div>
+    <div id="o_placas" class="row hide"></div>
+    <details id="o_med" style="margin-top:12px"><summary style="cursor:pointer;color:var(--mut);font-size:13px">Sem arquivo? Estimar pelas medidas</summary>
+      <div class="grid" style="margin-top:10px">
+        <label>Comprimento (mm)<input id="o_x" type="number" min="0"></label>
+        <label>Largura (mm)<input id="o_y" type="number" min="0"></label>
+        <label>Altura (mm)<input id="o_z" type="number" min="0"></label>
+        <label>Formato da peça<select id="o_forma">
+          <option value="0.55">Bloco / caixa cheia</option>
+          <option value="0.35" selected>Comum (suporte, peça funcional)</option>
+          <option value="0.2">Vazada / decorativa / vaso</option>
+          <option value="0.12">Muito fina / aramada</option></select></label>
+      </div>
+      <div class="row"><button class="btn sec sm" id="o_usarMed">Estimar pelas medidas</button></div>
+    </details>
+  </div>
+  <div class="res">
+    <div class="card">
+      <h3 style="margin-top:0">Configuração da impressão</h3>
+      <div class="grid">
+        <label>Filamento<select id="o_fil"></select></label>
+        <label>Impressora<select id="o_imp"></select></label>
+        <label>Preenchimento<select id="o_inf"><option value="10">10% (leve)</option><option value="15" selected>15% (padrão)</option><option value="25">25% (reforçado)</option><option value="40">40% (resistente)</option><option value="100">100% (maciço)</option></select></label>
+        <label>Suporte<select id="o_sup"><option value="0">Não precisa</option><option value="0.1">Pouco</option><option value="0.25">Bastante</option></select></label>
+        <label>Quantidade<input id="o_qtd" type="number" min="1" value="1"></label>
+        <label>Embalagem<select id="o_emb"></select></label>
+        <label>Margem (%)<input id="o_margem" type="number" min="0"></label>
+        <label>Escala (%)<input id="o_esc" type="number" min="1" value="100"></label>
+      </div>
+      <h3>Estimativa</h3>
+      <div class="tot-venda" id="o_est"></div>
+      <div class="grid" style="margin-top:10px">
+        <label>Peso por peça (g)<input id="o_peso" type="number" step="0.1"></label>
+        <label>Tempo por peça (h)<input id="o_h" type="number" min="0"></label>
+        <label>Tempo por peça (min)<input id="o_m" type="number" min="0" max="59"></label>
+      </div>
+      <p class="hint" id="o_nota"></p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Preço para o cliente</h3>
+      <div class="prices" id="o_prices"></div>
+      <div class="tot-venda" id="o_tot"></div>
+      <div class="grid" style="margin-top:12px"><label style="grid-column:1/-1">Nome da peça<input id="o_nome" placeholder="Ex.: Chaveiro personalizado"></label></div>
+      <div class="row">
+        <button class="btn" id="o_salvar">Salvar como peça</button>
+        <button class="btn sec" id="o_cat">Salvar e pôr no catálogo</button>
+        <button class="btn sec" id="o_limpar">Novo orçamento</button>
+      </div>
+      <div id="o_warn"></div>
+    </div>
+  </div>
+</section>
+
+<section id="t-pecas" class="hide">
   <div class="card">
     <h2 id="pecaTitulo">Nova peça</h2>
     <div class="grid">
@@ -210,8 +283,9 @@ td input,td select{padding:5px 6px;width:100%}
       <label>Valor pago (R$)<input id="i_valor" type="number" step="0.01"></label>
       <label>Vida útil (horas)<input id="i_vida" type="number" value="6000"></label>
       <label>Manutenção (R$/hora)<input id="i_man" type="number" step="0.01" value="0.30"></label>
+      <label>Vazão média (mm³/s)<input id="i_vel" type="number" step="0.5" value="9"></label>
     </div>
-    <p class="hint">A depreciação por hora é o valor pago dividido pela vida útil. Manutenção por hora cobre bicos, correias, PEI e outras peças de desgaste.</p>
+    <p class="hint">Vazão média: usada no Orçamento rápido para estimar o tempo. Bambu Lab (A1, P1, X1) fica perto de 9 mm³/s; impressoras mais lentas (Ender 3 e similares), perto de 4. A depreciação por hora é o valor pago dividido pela vida útil. Manutenção por hora cobre bicos, correias, PEI e outras peças de desgaste.</p>
     <div class="row"><button class="btn" id="i_add">Salvar impressora</button></div>
   </div>
   <div class="card"><h2>Impressoras</h2><div class="tw"><table id="tblImpr"></table></div></div>
@@ -243,6 +317,13 @@ td input,td select{padding:5px 6px;width:100%}
       <label>Imposto sobre venda (%)<input data-c="imposto" type="number" step="0.1"></label>
     </div>
     <p class="hint">A taxa de falha encarece o material e a energia para cobrir impressões perdidas. Imposto: se você é MEI, o DAS é fixo, então deixe 0.</p>
+    <h3>Calibração do Orçamento rápido</h3>
+    <div class="grid">
+      <label>Ajuste de tempo (×)<input data-c="fTempo" type="number" step="0.05"></label>
+      <label>Ajuste de peso (×)<input data-c="fPeso" type="number" step="0.05"></label>
+      <label>Mão de obra no orçamento (min)<input data-c="moOrc" type="number" step="1"></label>
+    </div>
+    <p class="hint">Para calibrar: faça um orçamento de uma peça que você já imprimiu, compare com o tempo e o peso reais e ajuste. Ex.: se o real foi 20% mais demorado, coloque 1,2 no tempo.</p>
   </div>
   <div class="card">
     <h2>Taxas dos canais de venda</h2>
@@ -391,9 +472,10 @@ td input,td select{padding:5px 6px;width:100%}
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 const MATS=["PLA","PLA+","PLA Silk","PETG","ABS","ASA","TPU","Nylon","PC","Resina","Outro"];
-const DEF={filamentos:[],impressoras:[],embalagens:[],pecas:[],catalogo:[],vendas:[],lancamentos:[],cfg:{kwh:0.95,moHora:20,falha:5,margem:100,imposto:0,mlPct:0,mlFixo:0,shPct:0,shFixo:0,dirPct:0}};
+const DEF={filamentos:[],impressoras:[],embalagens:[],pecas:[],catalogo:[],vendas:[],lancamentos:[],cfg:{fTempo:1,fPeso:1,moOrc:10,kwh:0.95,moHora:20,falha:5,margem:100,imposto:0,mlPct:0,mlFixo:0,shPct:0,shFixo:0,dirPct:0}};
 const KEY="nexos3d_v1";
 let DB;
 try{DB=JSON.parse(localStorage.getItem(KEY))||structuredClone(DEF)}catch(e){DB=structuredClone(DEF)}
@@ -541,14 +623,14 @@ $("impCancel").onclick=()=>{pend=[];$("imp").classList.add("hide")};
 
 // ---------- IMPRESSORAS ----------
 const impHora=i=>(i.vida>0?i.valor/i.vida:0)+i.man;
-$("i_add").onclick=()=>{const i={id:uid(),nome:$("i_nome").value.trim(),pot:num($("i_pot").value),valor:num($("i_valor").value),vida:num($("i_vida").value),man:num($("i_man").value)};
+$("i_add").onclick=()=>{const i={id:uid(),nome:$("i_nome").value.trim(),pot:num($("i_pot").value),valor:num($("i_valor").value),vida:num($("i_vida").value),man:num($("i_man").value),vel:num($("i_vel").value)||9};
   if(!i.nome)return alert("Informe o nome da impressora.");DB.impressoras.push(i);save();$("i_nome").value="";$("i_valor").value="";renderAll();};
 function renderImpr(){const t=$("tblImpr");
   if(!DB.impressoras.length){t.innerHTML=`<tr><td class="empty">Nenhuma impressora cadastrada.</td></tr>`;return}
-  t.innerHTML=`<tr><th>Nome</th><th class="n">Potência (W)</th><th class="n">Valor pago</th><th class="n">Vida útil (h)</th><th class="n">Manut. R$/h</th><th class="n">Custo máquina/h</th><th></th></tr>`+
+  t.innerHTML=`<tr><th>Nome</th><th class="n">Potência (W)</th><th class="n">Valor pago</th><th class="n">Vida útil (h)</th><th class="n">Manut. R$/h</th><th class="n">Vazão mm³/s</th><th class="n">Custo máquina/h</th><th></th></tr>`+
   DB.impressoras.map(i=>`<tr data-id="${i.id}"><td><input data-k="nome" value="${esc(i.nome)}"></td>
    <td class="n"><input data-k="pot" type="number" value="${i.pot}"></td><td class="n"><input data-k="valor" type="number" step="0.01" value="${i.valor}"></td>
-   <td class="n"><input data-k="vida" type="number" value="${i.vida}"></td><td class="n"><input data-k="man" type="number" step="0.01" value="${i.man}"></td>
+   <td class="n"><input data-k="vida" type="number" value="${i.vida}"></td><td class="n"><input data-k="man" type="number" step="0.01" value="${i.man}"></td><td class="n"><input data-k="vel" type="number" step="0.5" value="${i.vel||9}"></td>
    <td class="n">${R(impHora(i))}</td><td><button class="btn del" data-del>✕</button></td></tr>`).join("");}
 $("tblImpr").addEventListener("change",e=>{const tr=e.target.closest("tr");const i=DB.impressoras.find(x=>x.id===tr?.dataset.id);if(!i)return;const k=e.target.dataset.k;i[k]=k==="nome"?e.target.value:num(e.target.value);save();setTimeout(renderAll);});
 $("tblImpr").addEventListener("click",e=>{if(!e.target.hasAttribute("data-del"))return;const id=e.target.closest("tr").dataset.id;DB.impressoras=DB.impressoras.filter(x=>x.id!==id);save();renderAll();});
@@ -808,27 +890,120 @@ $("tblLanc").addEventListener("click",e=>{const tr=e.target.closest("tr[data-id]
   if(e.target.hasAttribute("data-ed")){lEdit=l.id;$("lTitulo").textContent="Editando lançamento";$("l_tipo").value=l.tipo;lCats();$("l_cat").value=l.categoria;$("l_desc").value=l.desc;$("l_valor").value=l.valor;$("l_data").value=l.data;$("l_st").value=l.status;$("l_desc").scrollIntoView({behavior:"smooth",block:"center"})}});
 
 // ================= NAVEGAÇÃO EM MÓDULOS =================
-const MODS={prec:["pecas","filamentos","impressoras","embalagens","config"],catalogo:["catalogo"],vendas:["vendas"],financeiro:["financeiro"]};
-let curTab="pecas";
-function go(t){if(!document.getElementById("t-"+t))t="pecas";curTab=t;const m=Object.keys(MODS).find(k=>MODS[k].includes(t));
+const MODS={prec:["orcamento","pecas","filamentos","impressoras","embalagens","config"],catalogo:["catalogo"],vendas:["vendas"],financeiro:["financeiro"]};
+let curTab="orcamento";
+function go(t){if(!document.getElementById("t-"+t))t="orcamento";curTab=t;const m=Object.keys(MODS).find(k=>MODS[k].includes(t));
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
   document.querySelectorAll("#subnav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
   $("subnav").classList.toggle("hide",m!=="prec");
   document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hide",s.id!=="t-"+t));
   if(location.hash!=="#"+t)history.replaceState(null,"","#"+t);renderAll()}
-$("nav").onclick=e=>{const m=e.target.dataset.m;if(m)go(m==="prec"?(MODS.prec.includes(curTab)?curTab:"pecas"):MODS[m][0])};
+$("nav").onclick=e=>{const m=e.target.dataset.m;if(m)go(m==="prec"?(MODS.prec.includes(curTab)?curTab:"orcamento"):MODS[m][0])};
 $("subnav").onclick=e=>{const t=e.target.dataset.t;if(t)go(t)};
 window.addEventListener("hashchange",()=>go(location.hash.slice(1)));
 
+// ================= ORÇAMENTO RÁPIDO =================
+const DENS={"PLA":1.24,"PLA+":1.24,"PLA Silk":1.24,"PETG":1.27,"ABS":1.04,"ASA":1.07,"TPU":1.21,"Nylon":1.14,"PC":1.2,"Resina":1.15,"Outro":1.24};
+let OG=null; // geometria: {vol,area,x,y,z} em mm; ou exato {peso,seg}
+function geomFromTris(tri){ // tri: Float32Array de 9*n (mm)
+  let vol=0,area=0,mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  for(let i=0;i<tri.length;i+=9){const ax=tri[i],ay=tri[i+1],az=tri[i+2],bx=tri[i+3],by=tri[i+4],bz=tri[i+5],cx=tri[i+6],cy=tri[i+7],cz=tri[i+8];
+    vol+=(ax*(by*cz-bz*cy)-ay*(bx*cz-bz*cx)+az*(bx*cy-by*cx))/6;
+    const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;area+=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)/2;
+    for(let k=0;k<9;k++){const d=k%3,v=tri[i+k];if(v<mn[d])mn[d]=v;if(v>mx[d])mx[d]=v}}
+  return{vol:Math.abs(vol),area,x:mx[0]-mn[0],y:mx[1]-mn[1],z:mx[2]-mn[2],tris:tri.length/9}}
+function parseSTL(buf){const dv=new DataView(buf);const n=buf.byteLength>=84?dv.getUint32(80,true):0;
+  if(buf.byteLength===84+n*50&&n>0){const t=new Float32Array(n*9);for(let i=0;i<n;i++){const o=84+i*50+12;for(let k=0;k<9;k++)t[i*9+k]=dv.getFloat32(o+k*4,true)}return t}
+  const txt=new TextDecoder().decode(buf);const vs=[...txt.matchAll(/vertex\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)/g)];const t=new Float32Array(vs.length*3);
+  vs.forEach((m,i)=>{t[i*3]=+m[1];t[i*3+1]=+m[2];t[i*3+2]=+m[3]});return t}
+async function load3MF(buf){
+  const zip=await JSZip.loadAsync(buf);
+  const sl=zip.file("Metadata/slice_info.config");
+  if(sl){const x=new DOMParser().parseFromString(await sl.async("string"),"text/xml");const plates=[...x.getElementsByTagName("plate")].map(p=>{
+      const md=k=>{const e=[...p.getElementsByTagName("metadata")].find(m=>m.getAttribute("key")===k);return e?e.getAttribute("value"):""};
+      const fils=[...p.getElementsByTagName("filament")];const peso=num(md("weight"))||fils.reduce((a,f)=>a+num(f.getAttribute("used_g")),0);
+      return{idx:md("index"),seg:num(md("prediction")),peso,tipo:fils.map(f=>f.getAttribute("type")).filter(Boolean).join(" + ")}}).filter(p=>p.seg||p.peso);
+    if(plates.length)return{exato:true,plates}}
+  let tris=[],scale=1;
+  for(const f of Object.keys(zip.files).filter(n=>/\.model$/i.test(n))){
+    const x=new DOMParser().parseFromString(await zip.file(f).async("string"),"text/xml");const u=(x.documentElement.getAttribute("unit")||"millimeter").toLowerCase();
+    scale=u==="inch"?25.4:u==="centimeter"?10:u==="meter"?1000:u==="micron"?0.001:1;
+    for(const mesh of x.getElementsByTagNameNS("*","mesh")){const V=[...mesh.getElementsByTagNameNS("*","vertex")].map(v=>[+v.getAttribute("x")*scale,+v.getAttribute("y")*scale,+v.getAttribute("z")*scale]);
+      for(const t of mesh.getElementsByTagNameNS("*","triangle")){const a=V[+t.getAttribute("v1")],b=V[+t.getAttribute("v2")],c=V[+t.getAttribute("v3")];if(a&&b&&c)tris.push(...a,...b,...c)}}}
+  if(!tris.length)throw new Error("sem malha");return{geo:geomFromTris(Float32Array.from(tris))}}
+function parseGcode(txt){const head=txt.slice(0,60000)+txt.slice(-60000);
+  const t=head.match(/total estimated time:\s*([^\n;]+)/i)||head.match(/model printing time:\s*([^\n;]+)/i)||head.match(/estimated printing time[^=]*=\s*([^\n]+)/i);
+  const w=head.match(/total filament weight \[g\]\s*:\s*([\d.]+)/i)||head.match(/filament used \[g\]\s*=\s*([\d.]+)/i);
+  const seg=t?[...t[1].matchAll(/(\d+)\s*([dhms])/g)].reduce((a,m)=>a+(+m[1])*({d:86400,h:3600,m:60,s:1}[m[2]]),0):0;
+  return{exato:true,plates:[{idx:"1",seg,peso:w?+w[1]:0,tipo:""}]}}
+async function oArquivo(f){
+  $("o_info").textContent="Lendo "+f.name+"…";$("o_placas").classList.add("hide");
+  try{const buf=await f.arrayBuffer();const nm=f.name.toLowerCase();let r;
+    if(nm.endsWith(".stl"))r={geo:geomFromTris(parseSTL(buf))};
+    else if(nm.endsWith(".gcode"))r=parseGcode(new TextDecoder().decode(buf));
+    else if(nm.endsWith(".3mf"))r=await load3MF(buf);
+    else throw new Error("formato");
+    if(!$("o_nome").value)$("o_nome").value=f.name.replace(/(\.gcode)?\.(3mf|stl|gcode)$/i,"").replace(/[_-]+/g," ");
+    if(r.exato){const ps=r.plates;const usar=p=>{OG={exato:true,peso:p.peso,seg:p.seg};$("o_info").innerHTML=`<b style="color:var(--g)">Arquivo fatiado do Bambu:</b> placa ${esc(p.idx)} · ${p.peso.toLocaleString("pt-BR",{maximumFractionDigits:1})} g · ${fmtT(p.seg)}${p.tipo?" · "+esc(p.tipo):""}. Valores exatos do fatiador.`;oCalc(true)};
+      if(ps.length>1){$("o_placas").innerHTML=ps.map((p,i)=>`<button class="btn sm sec" data-p="${i}">Placa ${esc(p.idx)} · ${p.peso.toFixed(0)} g · ${fmtT(p.seg)}</button>`).join("");$("o_placas").classList.remove("hide");$("o_placas").onclick=e=>{const i=e.target.dataset.p;if(i!=null)usar(ps[i])}}
+      usar(ps[0]);return}
+    OG=r.geo;$("o_info").innerHTML=`<b style="color:var(--ink)">${esc(f.name)}</b>: ${OG.x.toFixed(0)} × ${OG.y.toFixed(0)} × ${OG.z.toFixed(0)} mm · volume ${(OG.vol/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})} cm³`;oCalc(true)
+  }catch(e){console.error(e);OG=null;$("o_info").innerHTML=`<span class="neg">Não consegui ler esse arquivo. Envie um STL ou 3MF, ou use as medidas.</span>`}}
+const fmtT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?`${h}h${String(m).padStart(2,"0")}`:`${m} min`};
+$("o_drop").onclick=()=>$("o_file").click();
+$("o_drop").ondragover=e=>{e.preventDefault();$("o_drop").classList.add("over")};$("o_drop").ondragleave=()=>$("o_drop").classList.remove("over");
+$("o_drop").ondrop=e=>{e.preventDefault();$("o_drop").classList.remove("over");if(e.dataTransfer.files[0])oArquivo(e.dataTransfer.files[0])};
+$("o_file").onchange=e=>{if(e.target.files[0])oArquivo(e.target.files[0]);e.target.value=""};
+$("o_usarMed").onclick=()=>{const x=num($("o_x").value),y=num($("o_y").value),z=num($("o_z").value);if(!x||!y||!z)return alert("Preencha comprimento, largura e altura.");
+  const f=num($("o_forma").value),vol=x*y*z*f;const area=2*(x*y+x*z+y*z)*(f<0.3?1.6:1.1);
+  OG={vol,area,x,y,z,medidas:true};$("o_info").innerHTML=`Estimativa por medidas: ${x}×${y}×${z} mm · volume aproximado ${(vol/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})} cm³ <span class="pill">aproximado</span>`;oCalc(true)};
+function oEstimar(){ // retorna {peso,seg} por peça
+  if(!OG)return null;const esc=num($("o_esc").value)/100||1;
+  if(OG.exato)return{peso:OG.peso*esc**3,seg:OG.seg*esc**3};
+  const f=DB.filamentos.find(x=>x.id===$("o_fil").value),imp=DB.impressoras.find(x=>x.id===$("o_imp").value);
+  const dens=DENS[f?.material]||1.24,inf=num($("o_inf").value)/100,sup=num($("o_sup").value);
+  const vol=OG.vol*esc**3,area=OG.area*esc**2,z=OG.z*esc;
+  const casca=Math.min(vol,area*0.9);               // paredes + topo/fundo (~0,9 mm)
+  const plast=(casca+(vol-casca)*inf)*(1+sup);       // mm³
+  const peso=plast/1000*dens*(DB.cfg.fPeso||1);
+  const flow=imp?.vel||9;                            // mm³/s efetivo
+  const seg=(plast/flow+(z/0.2)*4+300)*(DB.cfg.fTempo||1);
+  return{peso,seg}}
+function oCalc(fromGeo){
+  const e=oEstimar();
+  if(e&&fromGeo){$("o_peso").value=e.peso.toFixed(1);const h=Math.floor(e.seg/3600);$("o_h").value=h;$("o_m").value=Math.round((e.seg-h*3600)/60)}
+  const peso=num($("o_peso").value),h=num($("o_h").value),m=num($("o_m").value),qtd=Math.max(1,num($("o_qtd").value));
+  const p={filId:$("o_fil").value,impId:$("o_imp").value,embId:$("o_emb").value,peso,h,m,qtd:1,mo:DB.cfg.moOrc??10,outros:0,margem:$("o_margem").value===""?DB.cfg.margem:num($("o_margem").value)};
+  const r=custo(p);
+  $("o_est").innerHTML=`<div><span>Peso</span><b>${peso.toFixed(0)} g</b></div><div><span>Tempo</span><b>${fmtT((h*60+m)*60)}</b></div><div><span>Custo por peça</span><b>${R(r.total)}</b></div>`;
+  const card=(n,v)=>`<div class="price"><div class="ch">${n}</div><div class="v">${isNaN(v)?"—":R(v)}</div><div class="s">${qtd>1?qtd+" un.: "+R(v*qtd):"por unidade"}</div></div>`;
+  $("o_prices").innerHTML=card("Venda direta",r.direto)+card("Mercado Livre",r.ml)+card("Shopee",r.sh);
+  $("o_tot").innerHTML=`<div><span>Lucro por peça (direto)</span><b class="pos">${R(r.lucro)}</b></div><div><span>Tempo total (${qtd} un.)</span><b>${fmtT((h*60+m)*60*qtd)}</b></div><div><span>Filamento total</span><b>${(peso*qtd).toFixed(0)} g</b></div>`;
+  $("o_nota").textContent=!OG?"":OG.exato?"Peso e tempo vieram do arquivo fatiado.":OG.medidas?"Estimativa grosseira pelas medidas. Use só para dar uma ideia de preço.":"Estimativa calculada pelo volume e pela superfície do modelo. Pode variar uns 15–25% do Bambu Studio. Ajuste o fator de calibração em Configurações.";
+  const w=[];if(!r.f)w.push("Cadastre ou escolha um filamento.");if(!r.imp)w.push("Cadastre ou escolha uma impressora.");$("o_warn").innerHTML=w.length?`<div class="warn">${w.join("<br>")}</div>`:"";
+  return{p,r}}
+["o_fil","o_imp","o_inf","o_sup","o_esc"].forEach(i=>$(i).addEventListener("input",()=>oCalc(true)));
+["o_qtd","o_emb","o_margem","o_peso","o_h","o_m"].forEach(i=>$(i).addEventListener("input",()=>oCalc(false)));
+function oOpts(){const keep=(id,html)=>{const v=$(id).value;$(id).innerHTML=html;if(v&&[...$(id).options].some(o=>o.value===v))$(id).value=v};
+  keep("o_fil",DB.filamentos.length?DB.filamentos.map(x=>`<option value="${x.id}">${esc(x.material+" · "+x.nome)}</option>`).join(""):`<option value="">— cadastre um filamento —</option>`);
+  keep("o_imp",DB.impressoras.length?DB.impressoras.map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join(""):`<option value="">— cadastre uma impressora —</option>`);
+  keep("o_emb",`<option value="">Sem embalagem</option>`+DB.embalagens.map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join(""));$("o_margem").placeholder=DB.cfg.margem}
+function oSalvar(toCat){const{p,r}=oCalc(false);const nome=$("o_nome").value.trim();if(!nome)return alert("Dê um nome para a peça.");if(!p.filId||!p.impId)return alert("Escolha filamento e impressora.");if(!p.peso)return alert("Sem peso estimado ainda.");
+  const peca={id:uid(),nome,filId:p.filId,peso:+p.peso.toFixed(1),h:p.h,m:p.m,impId:p.impId,embId:p.embId,qtd:1,mo:p.mo,outros:0,margem:$("o_margem").value===""?null:p.margem};DB.pecas.push(peca);
+  if(toCat){const r2=v=>isFinite(v)?+v.toFixed(2):0;DB.catalogo.push({id:uid(),nome,pecaId:peca.id,sku:"",categoria:"",custo:+r.total.toFixed(2),pDir:r2(r.direto),pMl:r2(r.ml),pSh:r2(r.sh),estoque:0,ativo:true,desc:"",foto:""})}
+  save();renderAll();alert(toCat?"Peça salva e adicionada ao catálogo.":"Peça salva na Precificação.")}
+$("o_salvar").onclick=()=>oSalvar(false);$("o_cat").onclick=()=>oSalvar(true);
+$("o_limpar").onclick=()=>{OG=null;["o_nome","o_peso","o_x","o_y","o_z","o_margem"].forEach(i=>$(i).value="");$("o_h").value=0;$("o_m").value=0;$("o_qtd").value=1;$("o_esc").value=100;$("o_info").textContent="";$("o_placas").classList.add("hide");oCalc(false)};
+
 function renderAll(){opts();renderFil();renderImpr();renderEmb();renderPecas();$("p_margem").placeholder=DB.cfg.margem;calc();
-  if(curTab==="catalogo")renderCat();if(curTab==="vendas"){renderItens();renderVendas()}if(curTab==="financeiro"){lCats();renderFin()}}
+  if(curTab==="orcamento"){oOpts();oCalc(false)}if(curTab==="catalogo")renderCat();if(curTab==="vendas"){renderItens();renderVendas()}if(curTab==="financeiro"){lCats();renderFin()}}
 function syncCfgInputs(){document.querySelectorAll("[data-c]").forEach(inp=>inp.value=DB.cfg[inp.dataset.c])}
 async function iniciar(){
   try{await pull()}catch(e){console.error(e);status("Sem conexão com o banco: usando dados deste navegador",true)}
   syncCfgInputs();renderAll();
 }
 window.addEventListener("beforeunload",e=>{if(online&&JSON.stringify(snap())!==JSON.stringify(synced)){flush();e.preventDefault()}});
-vClear();lClear();go(location.hash.slice(1)||"pecas");
+vClear();lClear();go(location.hash.slice(1)||"orcamento");
 iniciar();
 </script>
 </body>

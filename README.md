@@ -2,7 +2,7 @@
 
 Sistema de gestão da Nexos 3D, em módulos:
 
-- **Precificação** (peças, filamentos, impressoras, embalagens, configurações)
+- **Precificação** (⚡ orçamento rápido por arquivo STL/3MF, arquivo fatiado do Bambu ou medidas; peças, filamentos, impressoras, embalagens, configurações)
 - **Catálogo** de produtos ligado às peças, com foto, SKU, estoque e preços por canal
 - **Vendas** com itens, canal, taxas, frete, status e baixa de estoque
 - **Financeiro**: receitas, custos e despesas, DRE simplificado e gráfico de 6 meses
