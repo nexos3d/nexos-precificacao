@@ -28,3 +28,17 @@ begin
     execute format('grant select, insert, update, delete on public.%I to anon, authenticated', t);
   end loop;
 end $$;
+
+-- 09/12/2026: módulos Catálogo, Vendas e Financeiro
+do $$
+declare t text;
+begin
+  foreach t in array array['catalogo','vendas','lancamentos'] loop
+    execute format('create table if not exists public.%I (id text primary key, data jsonb not null, updated_at timestamptz not null default now(), updated_by uuid default auth.uid())', t);
+    execute format('alter table public.%I enable row level security', t);
+    if not exists (select 1 from pg_policies where schemaname='public' and tablename=t and policyname='acesso publico') then
+      execute format('create policy "acesso publico" on public.%I for all to anon, authenticated using (true) with check (true)', t);
+    end if;
+    execute format('grant select, insert, update, delete on public.%I to anon, authenticated', t);
+  end loop;
+end $$;

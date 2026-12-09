@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nexos 3D · Precificação</title>
+<title>Nexos 3D · Gestão</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <meta name="theme-color" content="#06060b">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -62,6 +62,46 @@ td input,td select{padding:5px 6px;width:100%}
 .drop:hover,.drop.over{border-color:var(--g);background:rgba(43,255,122,.05);color:var(--ink)}
 .empty{color:var(--mut);text-align:center;padding:16px}
 .hide{display:none}
+.subnav{max-width:1180px;margin:0 auto;padding:14px 20px 0;display:flex;gap:6px;flex-wrap:wrap}
+#subnav.hide{display:none}
+.subnav button{background:#12121d;border:1px solid var(--line);color:var(--mut);padding:7px 12px;border-radius:99px;cursor:pointer;font-size:13px}
+.subnav button.on{color:#fff;border-color:var(--b);background:rgba(74,91,255,.16)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:14px;padding:14px 16px;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--grad)}
+.kpi .l{font-size:12px;color:var(--mut)}.kpi .v{font-size:22px;font-weight:800;margin-top:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:11px;color:var(--mut);margin-top:2px}
+.pos{color:var(--g)}.neg{color:var(--bad)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.ccard{background:#0a0a12;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.ccard .ph{aspect-ratio:4/3;background:#11111b center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#3a3a5a;font-size:12px}
+.ccard .bd{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.ccard .nm{font-weight:700}.ccard .meta{font-size:12px;color:var(--mut)}
+.ccard .pr{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-size:11px;color:var(--mut);text-align:center}
+.ccard .pr b{display:block;color:var(--ink);font-size:13px}
+.ccard .ac{display:flex;gap:6px;margin-top:auto;padding-top:6px}
+.ccard.off{opacity:.55}
+.st{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;background:#1b1b2b;color:var(--mut)}
+.st-Pago,.st-Entregue{background:rgba(43,255,122,.12);color:var(--g)}
+.st-Pendente,.st-Apagar,.st-Areceber{background:rgba(255,184,77,.12);color:#ffc46b}
+.st-Enviado{background:rgba(74,91,255,.16);color:#9fb0ff}
+.st-Cancelado{background:rgba(255,93,115,.12);color:var(--bad)}
+.bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end;height:190px;padding-top:10px}
+.bar{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;min-width:0}
+.bar .cols{display:flex;gap:3px;align-items:flex-end;height:150px;width:100%;justify-content:center}
+.bar .c{width:40%;max-width:26px;border-radius:5px 5px 0 0;min-height:2px}
+.bar .c.r{background:linear-gradient(180deg,#4dff95,#1fa85a)}
+.bar .c.d{background:linear-gradient(180deg,#c58bff,#6b3fd1)}
+.bar .lb{font-size:11px;color:var(--mut)}
+.leg{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-top:8px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.dre td{padding:7px 6px}.dre tr.sub td{font-weight:700;border-top:1px solid var(--b)}.dre tr.ind td:first-child{padding-left:20px;color:var(--mut)}
+.itens td{padding:5px 4px}
+.tot-venda{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
+.tot-venda div{background:#0a0a12;border:1px solid var(--line);border-radius:10px;padding:10px}
+.tot-venda span{display:block;font-size:11px;color:var(--mut)}.tot-venda b{font-size:16px;font-variant-numeric:tabular-nums}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+.filters label{min-width:140px}
 #sync{margin-left:auto;font-size:12px;color:var(--g)}
 #sync.err{color:var(--bad)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b1b2b;border:1px solid var(--line);color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:30}
@@ -69,16 +109,22 @@ td input,td select{padding:5px 6px;width:100%}
 </head>
 <body>
 <header>
-  <div class="brand"><img src="logo.png" alt="Nexos 3D"><h1>Nexos <span>3D</span> · Precificação</h1></div>
+  <div class="brand"><img src="logo.png" alt="Nexos 3D"><h1>Nexos <span>3D</span> · Gestão</h1></div>
   <nav id="nav">
-    <button data-t="pecas" class="on">Peças</button>
-    <button data-t="filamentos">Filamentos</button>
-    <button data-t="impressoras">Impressoras</button>
-    <button data-t="embalagens">Embalagens</button>
-    <button data-t="config">Configurações</button>
+    <button data-m="prec" class="on">Precificação</button>
+    <button data-m="catalogo">Catálogo</button>
+    <button data-m="vendas">Vendas</button>
+    <button data-m="financeiro">Financeiro</button>
   </nav>
   <span id="sync"></span>
 </header>
+<div class="subnav" id="subnav">
+  <button data-t="pecas" class="on">Peças</button>
+  <button data-t="filamentos">Filamentos</button>
+  <button data-t="impressoras">Impressoras</button>
+  <button data-t="embalagens">Embalagens</button>
+  <button data-t="config">Configurações</button>
+</div>
 <main>
 
 <!-- PEÇAS -->
@@ -226,21 +272,137 @@ td input,td select{padding:5px 6px;width:100%}
     </div>
   </div>
 </section>
+
+<!-- ================= CATÁLOGO ================= -->
+<section id="t-catalogo" class="hide">
+  <div class="card">
+    <h2 id="catTitulo">Novo produto</h2>
+    <div class="grid">
+      <label style="grid-column:span 2">Nome do produto<input id="c_nome" placeholder="Ex.: Suporte de headset gamer"></label>
+      <label>Peça da precificação<select id="c_peca"></select></label>
+      <label>SKU / código<input id="c_sku" placeholder="NX-001"></label>
+      <label>Categoria<input id="c_cat" list="dl_cat" placeholder="Ex.: Decoração"></label>
+      <label>Custo unitário (R$)<input id="c_custo" type="number" step="0.01" min="0"></label>
+      <label>Preço venda direta (R$)<input id="c_pdir" type="number" step="0.01" min="0"></label>
+      <label>Preço Mercado Livre (R$)<input id="c_pml" type="number" step="0.01" min="0"></label>
+      <label>Preço Shopee (R$)<input id="c_psh" type="number" step="0.01" min="0"></label>
+      <label>Estoque (un.)<input id="c_est" type="number" step="1" value="0"></label>
+      <label>Situação<select id="c_ativo"><option value="1">Ativo</option><option value="0">Inativo</option></select></label>
+      <label style="grid-column:1/-1">Descrição<textarea id="c_desc" rows="2" placeholder="Material, medidas, cores disponíveis…"></textarea></label>
+      <label>Foto<input id="c_foto" type="file" accept="image/*"></label>
+    </div>
+    <datalist id="dl_cat"></datalist>
+    <p class="hint">Ao escolher uma peça, o custo e os preços sugeridos vêm da Precificação. Você pode ajustar os preços à mão.</p>
+    <div class="row">
+      <button class="btn" id="c_save">Salvar produto</button>
+      <button class="btn sec" id="c_sug">Usar preços sugeridos</button>
+      <button class="btn sec" id="c_new">Limpar</button>
+      <img id="c_prev" class="hide" style="height:54px;border-radius:8px;border:1px solid var(--line)">
+    </div>
+  </div>
+  <div class="card">
+    <div class="filters">
+      <label>Buscar<input id="cf_q" placeholder="Nome ou SKU"></label>
+      <label>Categoria<select id="cf_cat"></select></label>
+      <label>Situação<select id="cf_st"><option value="">Todos</option><option value="1">Ativos</option><option value="0">Inativos</option></select></label>
+    </div>
+    <div class="cgrid" id="catGrid"></div>
+  </div>
+</section>
+
+<!-- ================= VENDAS ================= -->
+<section id="t-vendas" class="hide">
+  <div class="kpis" id="vKpis"></div>
+  <div class="card">
+    <h2 id="vTitulo">Nova venda</h2>
+    <div class="grid">
+      <label>Data<input id="v_data" type="date"></label>
+      <label>Canal<select id="v_canal"><option>Direto</option><option>Mercado Livre</option><option>Shopee</option><option>Outro</option></select></label>
+      <label style="grid-column:span 2">Cliente<input id="v_cli" placeholder="Nome do cliente ou nº do pedido"></label>
+      <label>Status<select id="v_st"><option>Pendente</option><option>Pago</option><option>Enviado</option><option>Entregue</option><option>Cancelado</option></select></label>
+      <label>Pagamento<select id="v_pag"><option>Pix</option><option>Cartão</option><option>Dinheiro</option><option>Marketplace</option><option>Outro</option></select></label>
+    </div>
+    <h3>Itens</h3>
+    <div class="tw"><table class="itens" id="vItens"></table></div>
+    <div class="row" style="margin-top:6px"><button class="btn sec sm" id="v_add">+ Adicionar item</button></div>
+    <div class="grid" style="margin-top:12px">
+      <label>Frete cobrado do cliente (R$)<input id="v_fcli" type="number" step="0.01" value="0"></label>
+      <label>Desconto (R$)<input id="v_desc" type="number" step="0.01" value="0"></label>
+      <label>Frete pago por você (R$)<input id="v_fpago" type="number" step="0.01" value="0"></label>
+      <label>Taxa da plataforma (R$)<input id="v_taxa" type="number" step="0.01" value="0"></label>
+      <label style="grid-column:span 2">Observação<input id="v_obs"></label>
+    </div>
+    <p class="hint">A taxa da plataforma é calculada pelas Configurações (comissão + taxa fixa por item). Se você mudar o valor, ele deixa de ser recalculado.</p>
+    <div class="tot-venda" id="vTot"></div>
+    <div class="row">
+      <button class="btn" id="v_save">Salvar venda</button>
+      <button class="btn sec" id="v_new">Limpar</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="filters">
+      <label>Mês<input id="vf_mes" type="month"></label>
+      <label>Canal<select id="vf_canal"><option value="">Todos</option><option>Direto</option><option>Mercado Livre</option><option>Shopee</option><option>Outro</option></select></label>
+      <label>Status<select id="vf_st"><option value="">Todos</option><option>Pendente</option><option>Pago</option><option>Enviado</option><option>Entregue</option><option>Cancelado</option></select></label>
+      <label>Buscar<input id="vf_q" placeholder="Cliente ou produto"></label>
+    </div>
+    <div class="tw"><table id="tblVendas"></table></div>
+  </div>
+</section>
+
+<!-- ================= FINANCEIRO ================= -->
+<section id="t-financeiro" class="hide">
+  <div class="filters">
+    <label>Período<select id="ff_esc"><option value="mes">Mês</option><option value="ano">Ano inteiro</option><option value="tudo">Todo o período</option></select></label>
+    <label>Referência<input id="ff_mes" type="month"></label>
+  </div>
+  <div class="kpis" id="fKpis"></div>
+  <div class="res">
+    <div class="card">
+      <h2>Resultado (DRE simplificado)</h2>
+      <table class="dre" id="fDre"></table>
+      <p class="hint" id="fNota"></p>
+    </div>
+    <div class="card">
+      <h2>Últimos 6 meses</h2>
+      <div class="bars" id="fBars"></div>
+      <div class="leg"><span><i style="background:#2bff7a"></i>Receita</span><span><i style="background:#b44dff"></i>Custos + despesas</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 id="lTitulo">Novo lançamento</h2>
+    <div class="grid">
+      <label>Tipo<select id="l_tipo"><option>Despesa</option><option>Custo</option><option>Receita</option></select></label>
+      <label>Categoria<input id="l_cat" list="dl_lcat"></label>
+      <label style="grid-column:span 2">Descrição<input id="l_desc" placeholder="Ex.: Conta de luz de dezembro"></label>
+      <label>Valor (R$)<input id="l_valor" type="number" step="0.01" min="0"></label>
+      <label>Data<input id="l_data" type="date"></label>
+      <label>Situação<select id="l_st"><option>Pago</option><option>A pagar</option><option>A receber</option></select></label>
+    </div>
+    <datalist id="dl_lcat"></datalist>
+    <p class="hint">Vendas entram sozinhas como receita, e o custo das peças, as taxas e o frete delas entram como custo. Aqui você lança o resto: aluguel, energia, anúncios, compras de material etc.</p>
+    <div class="row"><button class="btn" id="l_save">Salvar lançamento</button><button class="btn sec" id="l_new">Limpar</button></div>
+  </div>
+  <div class="card">
+    <h2>Lançamentos do período</h2>
+    <div class="tw"><table id="tblLanc"></table></div>
+  </div>
+</section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 const MATS=["PLA","PLA+","PLA Silk","PETG","ABS","ASA","TPU","Nylon","PC","Resina","Outro"];
-const DEF={filamentos:[],impressoras:[],embalagens:[],pecas:[],cfg:{kwh:0.95,moHora:20,falha:5,margem:100,imposto:0,mlPct:0,mlFixo:0,shPct:0,shFixo:0,dirPct:0}};
+const DEF={filamentos:[],impressoras:[],embalagens:[],pecas:[],catalogo:[],vendas:[],lancamentos:[],cfg:{kwh:0.95,moHora:20,falha:5,margem:100,imposto:0,mlPct:0,mlFixo:0,shPct:0,shFixo:0,dirPct:0}};
 const KEY="nexos3d_v1";
 let DB;
 try{DB=JSON.parse(localStorage.getItem(KEY))||structuredClone(DEF)}catch(e){DB=structuredClone(DEF)}
 DB.cfg=Object.assign({},DEF.cfg,DB.cfg||{});
-for(const k of["filamentos","impressoras","embalagens","pecas"])DB[k]=DB[k]||[];
+for(const k of["filamentos","impressoras","embalagens","pecas","catalogo","vendas","lancamentos"])DB[k]=DB[k]||[];
 // ---------- SUPABASE ----------
 const SB_URL="https://fzdnlfzoyfbgvfuxeerx.supabase.co",SB_KEY="sb_publishable_WaarKbMAgfcpIcXOCGB2OQ_Wd2M7oP8";
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
-const COLS=["filamentos","impressoras","embalagens","pecas"];
+const COLS=["filamentos","impressoras","embalagens","pecas","catalogo","vendas","lancamentos"];
 let synced={},online=false,syncT=null,pushing=null;
 const status=(t,err)=>{const e=document.getElementById("sync");e.textContent=t;e.classList.toggle("err",!!err)};
 function snap(){const s={};COLS.forEach(c=>{s[c]={};DB[c].forEach(x=>s[c][x.id]=JSON.stringify(x))});s.config={default:JSON.stringify(DB.cfg)};return s}
@@ -268,7 +430,7 @@ async function pull(){
   online=true;
   if(vazio&&temLocal){synced={};await flush();return}
   COLS.forEach((c,i)=>DB[c]=res[i].data.map(r=>({...r.data,id:r.id})));
-  const cfg=res[4].data.find(r=>r.id==="default");if(cfg)DB.cfg=Object.assign({},DEF.cfg,cfg.data);
+  const cfg=res[COLS.length].data.find(r=>r.id==="default");if(cfg)DB.cfg=Object.assign({},DEF.cfg,cfg.data);
   try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(_){}
   synced=snap();status("✓ Conectado ao banco");
 }
@@ -279,11 +441,6 @@ const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?
 const R=v=>(isFinite(v)?v:0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-// Tabs
-$("nav").onclick=e=>{const t=e.target.dataset.t;if(!t)return;
-  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
-  document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hide",s.id!=="t-"+t));
-  renderAll();};
 
 // ---------- FILAMENTOS ----------
 $("f_mat").innerHTML=MATS.map(m=>`<option>${m}</option>`).join("");
@@ -472,14 +629,206 @@ $("tblPecas").addEventListener("click",e=>{const tr=e.target.closest("tr");const
   if(e.target.hasAttribute("data-ed")){const p=DB.pecas.find(x=>x.id===id);editId=id;$("pecaTitulo").textContent="Editando: "+p.nome;
     $("p_nome").value=p.nome;$("p_fil").value=p.filId;$("p_peso").value=p.peso;$("p_h").value=p.h;$("p_m").value=p.m;$("p_imp").value=p.impId;$("p_emb").value=p.embId||"";$("p_qtd").value=p.qtd;$("p_mo").value=p.mo;$("p_outros").value=p.outros;$("p_margem").value=p.margem??"";calc();scrollTo({top:0,behavior:"smooth"});}});
 
-function renderAll(){opts();renderFil();renderImpr();renderEmb();renderPecas();$("p_margem").placeholder=DB.cfg.margem;calc();}
+
+// ================= UTIL DATAS =================
+const hoje=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const mesAtual=()=>hoje().slice(0,7);
+const P=x=>(isFinite(x)?x:0).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";
+const fmtData=d=>d?d.split("-").reverse().join("/"):"";
+const MESES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const pecaCalc=p=>custo({...p,margem:p.margem==null?DB.cfg.margem:p.margem});
+
+// ================= CATÁLOGO =================
+let catEdit=null,catFoto=null;
+function catOpts(){
+  const v=$("c_peca").value;
+  $("c_peca").innerHTML=`<option value="">— sem vínculo —</option>`+DB.pecas.map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join("");
+  if(v&&DB.pecas.some(p=>p.id===v))$("c_peca").value=v;
+  const cats=[...new Set(DB.catalogo.map(c=>c.categoria).filter(Boolean))].sort();
+  $("dl_cat").innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join("");
+  const fv=$("cf_cat").value;$("cf_cat").innerHTML=`<option value="">Todas</option>`+cats.map(c=>`<option>${esc(c)}</option>`).join("");$("cf_cat").value=fv;
+}
+function catSugestao(){
+  const p=DB.pecas.find(x=>x.id===$("c_peca").value);if(!p)return alert("Escolha uma peça da precificação para puxar os preços.");
+  const r=pecaCalc(p);const r2=v=>isFinite(v)?v.toFixed(2):"";
+  $("c_custo").value=r.total.toFixed(2);$("c_pdir").value=r2(r.direto);$("c_pml").value=r2(r.ml);$("c_psh").value=r2(r.sh);
+}
+$("c_peca").addEventListener("change",()=>{const p=DB.pecas.find(x=>x.id===$("c_peca").value);if(!p)return;
+  if(!$("c_nome").value)$("c_nome").value=p.nome;$("c_custo").value=pecaCalc(p).total.toFixed(2);
+  if(!$("c_pdir").value&&!$("c_pml").value&&!$("c_psh").value)catSugestao();});
+$("c_sug").onclick=catSugestao;
+$("c_foto").onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{
+  const m=480,k=Math.min(1,m/Math.max(img.width,img.height));const cv=document.createElement("canvas");cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);
+  cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);catFoto=cv.toDataURL("image/jpeg",.78);$("c_prev").src=catFoto;$("c_prev").classList.remove("hide");URL.revokeObjectURL(img.src)};
+  img.src=URL.createObjectURL(f)};
+function catClear(){catEdit=null;catFoto=null;$("catTitulo").textContent="Novo produto";
+  ["c_nome","c_sku","c_cat","c_custo","c_pdir","c_pml","c_psh","c_desc"].forEach(i=>$(i).value="");$("c_peca").value="";$("c_est").value=0;$("c_ativo").value="1";$("c_foto").value="";$("c_prev").classList.add("hide")}
+$("c_new").onclick=catClear;
+$("c_save").onclick=()=>{
+  const c={nome:$("c_nome").value.trim(),pecaId:$("c_peca").value,sku:$("c_sku").value.trim(),categoria:$("c_cat").value.trim(),custo:num($("c_custo").value),
+    pDir:num($("c_pdir").value),pMl:num($("c_pml").value),pSh:num($("c_psh").value),estoque:num($("c_est").value),ativo:$("c_ativo").value==="1",desc:$("c_desc").value.trim()};
+  if(!c.nome)return alert("Dê um nome ao produto.");
+  if(catEdit){const o=DB.catalogo.find(x=>x.id===catEdit);Object.assign(o,c);if(catFoto)o.foto=catFoto}
+  else DB.catalogo.push({id:uid(),...c,foto:catFoto||""});
+  save();catClear();renderAll();alert("Produto salvo.");};
+const vendidos=id=>DB.vendas.filter(v=>v.status!=="Cancelado").reduce((a,v)=>a+v.itens.filter(i=>i.catId===id).reduce((b,i)=>b+i.qtd,0),0);
+const custoProduto=c=>{const p=DB.pecas.find(x=>x.id===c.pecaId);return p?pecaCalc(p).total:c.custo};
+function renderCat(){
+  catOpts();
+  const q=$("cf_q").value.toLowerCase(),ct=$("cf_cat").value,st=$("cf_st").value;
+  const l=DB.catalogo.filter(c=>(!q||(c.nome+" "+c.sku).toLowerCase().includes(q))&&(!ct||c.categoria===ct)&&(!st||String(+c.ativo)===st));
+  if(!DB.catalogo.length){$("catGrid").innerHTML=`<div class="empty">Nenhum produto ainda. Cadastre o primeiro acima, de preferência ligado a uma peça da Precificação.</div>`;return}
+  $("catGrid").innerHTML=l.map(c=>{const cu=custoProduto(c),mg=c.pDir>0?(c.pDir-cu)/c.pDir*100:0;const vd=vendidos(c.id);
+    return`<div class="ccard ${c.ativo?"":"off"}" data-id="${c.id}">
+      <div class="ph" ${c.foto?`style="background-image:url('${c.foto}')"`:""}>${c.foto?"":"sem foto"}</div>
+      <div class="bd"><div class="nm">${esc(c.nome)}</div>
+      <div class="meta">${esc(c.sku||"sem SKU")}${c.categoria?" · "+esc(c.categoria):""}${c.ativo?"":" · inativo"}</div>
+      <div class="meta">Custo ${R(cu)} · margem direta <span class="${mg>=0?"pos":"neg"}">${mg.toFixed(0)}%</span></div>
+      <div class="pr"><div>Direto<b>${R(c.pDir)}</b></div><div>ML<b>${R(c.pMl)}</b></div><div>Shopee<b>${R(c.pSh)}</b></div></div>
+      <div class="meta">Estoque: <b style="color:var(--ink)">${c.estoque}</b> · Vendidos: ${vd}</div>
+      <div class="ac"><button class="btn sm sec" data-ed>Editar</button><button class="btn del" data-del>Excluir</button></div></div></div>`}).join("")||`<div class="empty">Nada encontrado com esses filtros.</div>`;
+}
+["cf_q","cf_cat","cf_st"].forEach(i=>$(i).addEventListener("input",renderCat));
+$("catGrid").addEventListener("click",e=>{const card=e.target.closest(".ccard");if(!card)return;const c=DB.catalogo.find(x=>x.id===card.dataset.id);
+  if(e.target.hasAttribute("data-del")){if(!confirm(`Excluir "${c.nome}" do catálogo?`))return;DB.catalogo=DB.catalogo.filter(x=>x.id!==c.id);save();renderAll();return}
+  if(e.target.hasAttribute("data-ed")){catEdit=c.id;catFoto=null;$("catTitulo").textContent="Editando: "+c.nome;catOpts();
+    $("c_nome").value=c.nome;$("c_peca").value=c.pecaId||"";$("c_sku").value=c.sku;$("c_cat").value=c.categoria;$("c_custo").value=custoProduto(c).toFixed(2);
+    $("c_pdir").value=c.pDir||"";$("c_pml").value=c.pMl||"";$("c_psh").value=c.pSh||"";$("c_est").value=c.estoque;$("c_ativo").value=c.ativo?"1":"0";$("c_desc").value=c.desc||"";
+    if(c.foto){$("c_prev").src=c.foto;$("c_prev").classList.remove("hide")}else $("c_prev").classList.add("hide");scrollTo({top:0,behavior:"smooth"})}});
+
+// ================= VENDAS =================
+let vEdit=null,vItens=[],taxaManual=false;
+const precoCanal=(c,canal)=>canal==="Mercado Livre"?c.pMl:canal==="Shopee"?c.pSh:c.pDir;
+function taxaAuto(){const cf=DB.cfg,canal=$("v_canal").value,bruto=vItens.reduce((a,i)=>a+i.qtd*i.preco,0),q=vItens.reduce((a,i)=>a+i.qtd,0);
+  if(canal==="Mercado Livre")return bruto*cf.mlPct/100+cf.mlFixo*q;if(canal==="Shopee")return bruto*cf.shPct/100+cf.shFixo*q;if(canal==="Direto")return bruto*cf.dirPct/100;return 0}
+function vendaTotais(v){const itens=v.itens.reduce((a,i)=>a+i.qtd*i.preco,0),cmv=v.itens.reduce((a,i)=>a+i.qtd*i.custo,0);
+  const receita=itens+v.freteCli-v.desconto;const custos=cmv+v.taxa+v.fretePago;return{itens,cmv,receita,custos,lucro:receita-custos}}
+function lerVenda(){return{data:$("v_data").value||hoje(),canal:$("v_canal").value,cliente:$("v_cli").value.trim(),status:$("v_st").value,pagamento:$("v_pag").value,
+  itens:vItens.map(i=>({...i})),freteCli:num($("v_fcli").value),desconto:num($("v_desc").value),fretePago:num($("v_fpago").value),taxa:num($("v_taxa").value),obs:$("v_obs").value.trim(),taxaManual}}
+function renderItens(){
+  const ativos=DB.catalogo.filter(c=>c.ativo||vItens.some(i=>i.catId===c.id));
+  $("vItens").innerHTML=`<tr><th>Produto</th><th class="n" style="width:80px">Qtd</th><th class="n" style="width:120px">Preço un.</th><th class="n">Subtotal</th><th></th></tr>`+
+   (vItens.length?vItens.map((i,k)=>`<tr data-k="${k}"><td><select data-f="catId"><option value="">— escolha —</option>${ativos.map(c=>`<option value="${c.id}" ${c.id===i.catId?"selected":""}>${esc(c.nome)}</option>`).join("")}</select></td>
+     <td class="n"><input data-f="qtd" type="number" min="1" step="1" value="${i.qtd}"></td><td class="n"><input data-f="preco" type="number" step="0.01" value="${i.preco}"></td>
+     <td class="n">${R(i.qtd*i.preco)}</td><td><button class="btn del" data-rm>✕</button></td></tr>`).join(""):`<tr><td colspan="5" class="empty">${DB.catalogo.length?"Adicione os produtos vendidos.":"Cadastre produtos no Catálogo para lançar vendas."}</td></tr>`);
+  vCalc();
+}
+function vCalc(){if(!taxaManual)$("v_taxa").value=taxaAuto().toFixed(2);const t=vendaTotais(lerVenda());
+  $("vTot").innerHTML=`<div><span>Receita</span><b>${R(t.receita)}</b></div><div><span>Custo das peças</span><b>${R(t.cmv)}</b></div><div><span>Taxas + frete pago</span><b>${R(num($("v_taxa").value)+num($("v_fpago").value))}</b></div><div><span>Lucro</span><b class="${t.lucro>=0?"pos":"neg"}">${R(t.lucro)}</b></div>`}
+$("v_add").onclick=()=>{vItens.push({catId:"",nome:"",qtd:1,preco:0,custo:0});renderItens()};
+$("vItens").addEventListener("change",e=>{const tr=e.target.closest("tr[data-k]");if(!tr)return;const i=vItens[tr.dataset.k],f=e.target.dataset.f;
+  if(f==="catId"){const c=DB.catalogo.find(x=>x.id===e.target.value);i.catId=e.target.value;if(c){i.nome=c.nome;i.preco=precoCanal(c,$("v_canal").value);i.custo=custoProduto(c)}}
+  else i[f]=f==="qtd"?Math.max(1,num(e.target.value)):num(e.target.value);setTimeout(renderItens)});
+$("vItens").addEventListener("click",e=>{if(!e.target.hasAttribute("data-rm"))return;vItens.splice(e.target.closest("tr").dataset.k,1);renderItens()});
+$("v_canal").addEventListener("change",()=>{vItens.forEach(i=>{const c=DB.catalogo.find(x=>x.id===i.catId);if(c)i.preco=precoCanal(c,$("v_canal").value)});
+  if($("v_canal").value!=="Direto")$("v_pag").value="Marketplace";renderItens()});
+$("v_taxa").addEventListener("input",()=>{taxaManual=true;vCalc()});
+["v_fcli","v_desc","v_fpago"].forEach(i=>$(i).addEventListener("input",vCalc));
+function vClear(){vEdit=null;vItens=[];taxaManual=false;$("vTitulo").textContent="Nova venda";$("v_data").value=hoje();$("v_canal").value="Direto";$("v_cli").value="";$("v_st").value="Pago";$("v_pag").value="Pix";
+  ["v_fcli","v_desc","v_fpago","v_taxa"].forEach(i=>$(i).value=0);$("v_obs").value="";renderItens()}
+$("v_new").onclick=vClear;
+$("v_save").onclick=()=>{const v=lerVenda();v.itens=v.itens.filter(i=>i.catId);if(!v.itens.length)return alert("Adicione pelo menos um produto.");
+  if(vEdit){const o=DB.vendas.find(x=>x.id===vEdit);ajustaEstoque(o,+1);Object.assign(o,v);ajustaEstoque(o,-1)}else{const n={id:uid(),...v};DB.vendas.push(n);ajustaEstoque(n,-1)}
+  save();vClear();renderAll();alert("Venda salva.")};
+function ajustaEstoque(v,sinal){if(v.status==="Cancelado")return;v.itens.forEach(i=>{const c=DB.catalogo.find(x=>x.id===i.catId);if(c)c.estoque=num(c.estoque)+sinal*i.qtd})}
+function renderVendas(){
+  if(!$("vf_mes").value)$("vf_mes").value=mesAtual();
+  const m=$("vf_mes").value,cn=$("vf_canal").value,st=$("vf_st").value,q=$("vf_q").value.toLowerCase();
+  const l=DB.vendas.filter(v=>(!m||v.data.startsWith(m))&&(!cn||v.canal===cn)&&(!st||v.status===st)&&(!q||(v.cliente+" "+v.itens.map(i=>i.nome).join(" ")).toLowerCase().includes(q))).sort((a,b)=>b.data.localeCompare(a.data));
+  const ok=l.filter(v=>v.status!=="Cancelado");const T=ok.map(vendaTotais);const rec=T.reduce((a,t)=>a+t.receita,0),luc=T.reduce((a,t)=>a+t.lucro,0);
+  const pend=ok.filter(v=>v.status==="Pendente").reduce((a,v)=>a+vendaTotais(v).receita,0);
+  $("vKpis").innerHTML=`<div class="kpi"><div class="l">Vendas no filtro</div><div class="v">${ok.length}</div><div class="s">${l.length-ok.length} cancelada(s)</div></div>
+   <div class="kpi"><div class="l">Faturamento</div><div class="v">${R(rec)}</div><div class="s">ticket médio ${R(ok.length?rec/ok.length:0)}</div></div>
+   <div class="kpi"><div class="l">Lucro</div><div class="v ${luc>=0?"pos":"neg"}">${R(luc)}</div><div class="s">margem ${P(rec?luc/rec*100:0)}</div></div>
+   <div class="kpi"><div class="l">A receber</div><div class="v">${R(pend)}</div><div class="s">vendas pendentes</div></div>`;
+  $("tblVendas").innerHTML=l.length?`<tr><th>Data</th><th>Cliente</th><th>Canal</th><th>Itens</th><th class="n">Receita</th><th class="n">Lucro</th><th>Status</th><th></th></tr>`+
+   l.map(v=>{const t=vendaTotais(v);return`<tr data-id="${v.id}"><td>${fmtData(v.data)}</td><td>${esc(v.cliente||"—")}</td><td>${esc(v.canal)}</td>
+    <td>${v.itens.map(i=>`${i.qtd}× ${esc(i.nome)}`).join("<br>")}</td><td class="n">${R(t.receita)}</td><td class="n ${t.lucro>=0?"pos":"neg"}">${R(t.lucro)}</td>
+    <td><select data-st style="width:auto">${["Pendente","Pago","Enviado","Entregue","Cancelado"].map(s=>`<option ${s===v.status?"selected":""}>${s}</option>`).join("")}</select></td>
+    <td style="white-space:nowrap"><button class="btn sm sec" data-ed>Editar</button><button class="btn del" data-del>✕</button></td></tr>`}).join(""):`<tr><td class="empty">Nenhuma venda neste filtro.</td></tr>`;
+}
+["vf_mes","vf_canal","vf_st","vf_q"].forEach(i=>$(i).addEventListener("input",renderVendas));
+$("tblVendas").addEventListener("change",e=>{if(!e.target.hasAttribute("data-st"))return;const v=DB.vendas.find(x=>x.id===e.target.closest("tr").dataset.id);
+  ajustaEstoque(v,+1);v.status=e.target.value;ajustaEstoque(v,-1);save();setTimeout(renderAll)});
+$("tblVendas").addEventListener("click",e=>{const tr=e.target.closest("tr[data-id]");if(!tr)return;const v=DB.vendas.find(x=>x.id===tr.dataset.id);
+  if(e.target.hasAttribute("data-del")){if(!confirm("Excluir esta venda?"))return;ajustaEstoque(v,+1);DB.vendas=DB.vendas.filter(x=>x.id!==v.id);save();renderAll();return}
+  if(e.target.hasAttribute("data-ed")){vEdit=v.id;$("vTitulo").textContent="Editando venda de "+fmtData(v.data);vItens=v.itens.map(i=>({...i}));taxaManual=!!v.taxaManual;
+    $("v_data").value=v.data;$("v_canal").value=v.canal;$("v_cli").value=v.cliente;$("v_st").value=v.status;$("v_pag").value=v.pagamento;
+    $("v_fcli").value=v.freteCli;$("v_desc").value=v.desconto;$("v_fpago").value=v.fretePago;$("v_taxa").value=v.taxa;$("v_obs").value=v.obs||"";renderItens();scrollTo({top:0,behavior:"smooth"})}});
+
+// ================= FINANCEIRO =================
+const LCAT={Receita:["Venda avulsa","Serviço de impressão","Outras receitas"],Custo:["Filamento / material","Embalagem","Frete","Peças de reposição","Outros custos"],
+  Despesa:["Aluguel","Energia","Internet","Marketing / anúncios","Ferramentas / software","Contador / impostos","Pró-labore","Outras despesas"]};
+let lEdit=null;
+function lCats(){$("dl_lcat").innerHTML=[...new Set([...LCAT[$("l_tipo").value],...DB.lancamentos.filter(l=>l.tipo===$("l_tipo").value).map(l=>l.categoria)])].map(c=>`<option value="${esc(c)}">`).join("")}
+$("l_tipo").addEventListener("change",()=>{lCats();$("l_st").value=$("l_tipo").value==="Receita"?"Pago":"Pago"});
+function lClear(){lEdit=null;$("lTitulo").textContent="Novo lançamento";$("l_tipo").value="Despesa";["l_cat","l_desc","l_valor"].forEach(i=>$(i).value="");$("l_data").value=hoje();$("l_st").value="Pago";lCats()}
+$("l_new").onclick=lClear;
+$("l_save").onclick=()=>{const l={tipo:$("l_tipo").value,categoria:$("l_cat").value.trim()||"Outros",desc:$("l_desc").value.trim(),valor:num($("l_valor").value),data:$("l_data").value||hoje(),status:$("l_st").value};
+  if(!l.valor)return alert("Informe o valor.");if(lEdit)Object.assign(DB.lancamentos.find(x=>x.id===lEdit),l);else DB.lancamentos.push({id:uid(),...l});save();lClear();renderAll()};
+function noPeriodo(d){const e=$("ff_esc").value,m=$("ff_mes").value||mesAtual();return e==="tudo"||(e==="ano"?d.startsWith(m.slice(0,4)):d.startsWith(m))}
+function resumo(filtro){
+  const vs=DB.vendas.filter(v=>v.status!=="Cancelado"&&filtro(v.data)).map(vendaTotais);const ls=DB.lancamentos.filter(l=>filtro(l.data));
+  const sum=(arr,f)=>arr.reduce((a,x)=>a+f(x),0);
+  const r={vendas:sum(vs,t=>t.receita),outrasRec:sum(ls.filter(l=>l.tipo==="Receita"),l=>l.valor),cmv:sum(vs,t=>t.cmv),
+    taxas:sum(DB.vendas.filter(v=>v.status!=="Cancelado"&&filtro(v.data)),v=>v.taxa),frete:sum(DB.vendas.filter(v=>v.status!=="Cancelado"&&filtro(v.data)),v=>v.fretePago),
+    custosMan:sum(ls.filter(l=>l.tipo==="Custo"),l=>l.valor),despesas:{},nVendas:vs.length};
+  ls.filter(l=>l.tipo==="Despesa").forEach(l=>r.despesas[l.categoria]=(r.despesas[l.categoria]||0)+l.valor);
+  r.receita=r.vendas+r.outrasRec;r.custos=r.cmv+r.taxas+r.frete+r.custosMan;r.desp=Object.values(r.despesas).reduce((a,b)=>a+b,0);r.resultado=r.receita-r.custos-r.desp;
+  r.aPagar=sum(ls.filter(l=>l.status==="A pagar"),l=>l.valor);r.aReceber=sum(ls.filter(l=>l.status==="A receber"),l=>l.valor)+sum(DB.vendas.filter(v=>v.status==="Pendente"&&filtro(v.data)),v=>vendaTotais(v).receita);
+  return r}
+function renderFin(){
+  if(!$("ff_mes").value)$("ff_mes").value=mesAtual();$("ff_mes").disabled=$("ff_esc").value==="tudo";
+  const r=resumo(noPeriodo),mg=r.receita?r.resultado/r.receita*100:0;
+  $("fKpis").innerHTML=`<div class="kpi"><div class="l">Receita</div><div class="v">${R(r.receita)}</div><div class="s">${r.nVendas} venda(s)</div></div>
+   <div class="kpi"><div class="l">Custos</div><div class="v">${R(r.custos)}</div><div class="s">peças, taxas, frete e material</div></div>
+   <div class="kpi"><div class="l">Despesas</div><div class="v">${R(r.desp)}</div><div class="s">gastos fixos e operacionais</div></div>
+   <div class="kpi"><div class="l">Resultado</div><div class="v ${r.resultado>=0?"pos":"neg"}">${R(r.resultado)}</div><div class="s">margem líquida ${P(mg)}</div></div>
+   <div class="kpi"><div class="l">A receber / A pagar</div><div class="v" style="font-size:17px"><span class="pos">${R(r.aReceber)}</span> / <span class="neg">${R(r.aPagar)}</span></div><div class="s">em aberto no período</div></div>`;
+  const ln=(a,b,c="")=>`<tr class="${c}"><td>${a}</td><td class="n">${R(b)}</td></tr>`;
+  $("fDre").innerHTML=ln("Receita de vendas",r.vendas,"ind")+ln("Outras receitas",r.outrasRec,"ind")+ln("Receita total",r.receita,"sub")+
+    ln("(−) Custo das peças vendidas",-r.cmv,"ind")+ln("(−) Taxas de plataforma",-r.taxas,"ind")+ln("(−) Frete pago",-r.frete,"ind")+ln("(−) Outros custos",-r.custosMan,"ind")+
+    ln("Lucro bruto",r.receita-r.custos,"sub")+Object.entries(r.despesas).sort((a,b)=>b[1]-a[1]).map(([k,v])=>ln("(−) "+esc(k),-v,"ind")).join("")+ln("Resultado do período",r.resultado,"sub");
+  const compras=DB.filamentos.filter(f=>f.data&&noPeriodo(f.data)).reduce((a,f)=>a+f.custoRolo*(f.qtd||1),0);
+  $("fNota").textContent=compras?`Compras de filamento registradas no período: ${R(compras)}. Elas não entram no resultado acima, porque o custo do material já está dentro do custo das peças vendidas. Se quiser contar a compra em vez disso, lance como Custo.`:"";
+  // barras 6 meses
+  const ref=($("ff_mes").value||mesAtual()).split("-").map(Number);const ms=[];for(let k=5;k>=0;k--){const d=new Date(ref[0],ref[1]-1-k,1);ms.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"))}
+  const rs=ms.map(m=>resumo(d=>d.startsWith(m)));const mx=Math.max(1,...rs.map(x=>Math.max(x.receita,x.custos+x.desp)));
+  $("fBars").innerHTML=rs.map((x,k)=>`<div class="bar" title="${MESES[+ms[k].slice(5)-1]}: receita ${R(x.receita)} · saídas ${R(x.custos+x.desp)}"><div class="cols"><div class="c r" style="height:${x.receita/mx*100}%"></div><div class="c d" style="height:${(x.custos+x.desp)/mx*100}%"></div></div><div class="lb">${MESES[+ms[k].slice(5)-1]}</div></div>`).join("");
+  const ls=DB.lancamentos.filter(l=>noPeriodo(l.data)).sort((a,b)=>b.data.localeCompare(a.data));
+  $("tblLanc").innerHTML=ls.length?`<tr><th>Data</th><th>Tipo</th><th>Categoria</th><th>Descrição</th><th class="n">Valor</th><th>Situação</th><th></th></tr>`+
+    ls.map(l=>`<tr data-id="${l.id}"><td>${fmtData(l.data)}</td><td>${l.tipo}</td><td>${esc(l.categoria)}</td><td>${esc(l.desc)}</td><td class="n ${l.tipo==="Receita"?"pos":"neg"}">${R(l.valor)}</td>
+     <td><span class="st st-${l.status.replace(/\s/g,"")}">${l.status}</span></td><td style="white-space:nowrap">${l.status!=="Pago"?`<button class="btn sm sec" data-pg>Marcar pago</button>`:""}<button class="btn sm sec" data-ed>Editar</button><button class="btn del" data-del>✕</button></td></tr>`).join("")
+    :`<tr><td class="empty">Nenhum lançamento manual no período.</td></tr>`;
+}
+["ff_esc","ff_mes"].forEach(i=>$(i).addEventListener("input",renderFin));
+$("tblLanc").addEventListener("click",e=>{const tr=e.target.closest("tr[data-id]");if(!tr)return;const l=DB.lancamentos.find(x=>x.id===tr.dataset.id);
+  if(e.target.hasAttribute("data-del")){if(!confirm("Excluir este lançamento?"))return;DB.lancamentos=DB.lancamentos.filter(x=>x.id!==l.id);save();renderAll();return}
+  if(e.target.hasAttribute("data-pg")){l.status="Pago";save();renderAll();return}
+  if(e.target.hasAttribute("data-ed")){lEdit=l.id;$("lTitulo").textContent="Editando lançamento";$("l_tipo").value=l.tipo;lCats();$("l_cat").value=l.categoria;$("l_desc").value=l.desc;$("l_valor").value=l.valor;$("l_data").value=l.data;$("l_st").value=l.status;$("l_desc").scrollIntoView({behavior:"smooth",block:"center"})}});
+
+// ================= NAVEGAÇÃO EM MÓDULOS =================
+const MODS={prec:["pecas","filamentos","impressoras","embalagens","config"],catalogo:["catalogo"],vendas:["vendas"],financeiro:["financeiro"]};
+let curTab="pecas";
+function go(t){if(!document.getElementById("t-"+t))t="pecas";curTab=t;const m=Object.keys(MODS).find(k=>MODS[k].includes(t));
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+  document.querySelectorAll("#subnav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  $("subnav").classList.toggle("hide",m!=="prec");
+  document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hide",s.id!=="t-"+t));
+  if(location.hash!=="#"+t)history.replaceState(null,"","#"+t);renderAll()}
+$("nav").onclick=e=>{const m=e.target.dataset.m;if(m)go(m==="prec"?(MODS.prec.includes(curTab)?curTab:"pecas"):MODS[m][0])};
+$("subnav").onclick=e=>{const t=e.target.dataset.t;if(t)go(t)};
+window.addEventListener("hashchange",()=>go(location.hash.slice(1)));
+
+function renderAll(){opts();renderFil();renderImpr();renderEmb();renderPecas();$("p_margem").placeholder=DB.cfg.margem;calc();
+  if(curTab==="catalogo")renderCat();if(curTab==="vendas"){renderItens();renderVendas()}if(curTab==="financeiro"){lCats();renderFin()}}
 function syncCfgInputs(){document.querySelectorAll("[data-c]").forEach(inp=>inp.value=DB.cfg[inp.dataset.c])}
 async function iniciar(){
   try{await pull()}catch(e){console.error(e);status("Sem conexão com o banco: usando dados deste navegador",true)}
   syncCfgInputs();renderAll();
 }
 window.addEventListener("beforeunload",e=>{if(online&&JSON.stringify(snap())!==JSON.stringify(synced)){flush();e.preventDefault()}});
-renderAll();
+vClear();lClear();go(location.hash.slice(1)||"pecas");
 iniciar();
 </script>
 </body>

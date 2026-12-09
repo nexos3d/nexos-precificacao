@@ -1,6 +1,13 @@
-# Nexos 3D · Precificação
+# Nexos 3D · Gestão
 
-Sistema de precificação de peças impressas em 3D.
+Sistema de gestão da Nexos 3D, em módulos:
+
+- **Precificação** (peças, filamentos, impressoras, embalagens, configurações)
+- **Catálogo** de produtos ligado às peças, com foto, SKU, estoque e preços por canal
+- **Vendas** com itens, canal, taxas, frete, status e baixa de estoque
+- **Financeiro**: receitas, custos e despesas, DRE simplificado e gráfico de 6 meses
+
+Precificação:
 
 - Importa XML de NF-e das compras de filamento (custo com frete, IPI e desconto)
 - Cadastro de filamentos, impressoras e embalagens
