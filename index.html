@@ -4,65 +4,81 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nexos 3D · Precificação</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<meta name="theme-color" content="#06060b">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f5f6f8;--card:#fff;--ink:#1c2230;--mut:#6b7385;--line:#e3e6ec;--acc:#ff6b2c;--acc2:#1f3a5f;--ok:#1a8a4a;--bad:#c0392b}
+:root{--bg:#06060b;--card:#0f0f18;--card2:#151522;--ink:#ecebf7;--mut:#9795b3;--line:#24243a;--p:#b44dff;--b:#4a5bff;--g:#2bff7a;--grad:linear-gradient(135deg,#b44dff 0%,#4a5bff 50%,#2bff7a 100%);--bad:#ff5d73;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
-header{background:var(--acc2);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-header h1{font-size:18px;margin:0;font-weight:700}
-header h1 span{color:var(--acc)}
+body{margin:0;font-family:"Inter",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1200px 600px at 10% -10%,rgba(180,77,255,.12),transparent 60%),radial-gradient(1000px 600px at 110% 10%,rgba(43,255,122,.08),transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font-size:14px;min-height:100vh}
+header{background:rgba(10,10,18,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--grad);opacity:.7}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:44px;height:44px;filter:drop-shadow(0 0 10px rgba(120,90,255,.55))}
+header h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.2px}
+header h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 nav{display:flex;gap:4px;flex-wrap:wrap}
-nav button{background:transparent;border:0;color:#cfd8e6;padding:8px 12px;border-radius:6px;cursor:pointer;font-size:14px}
-nav button.on{background:rgba(255,255,255,.14);color:#fff}
-main{max-width:1180px;margin:0 auto;padding:20px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
-h2{font-size:16px;margin:0 0 12px}
-h3{font-size:14px;margin:14px 0 8px;color:var(--mut);font-weight:600}
+nav button{background:transparent;border:1px solid transparent;color:var(--mut);padding:8px 12px;border-radius:8px;cursor:pointer;font-size:14px;transition:.15s}
+nav button:hover{color:var(--ink)}
+nav button.on{color:#fff;border-color:rgba(122,96,255,.55);background:rgba(122,96,255,.14);box-shadow:0 0 14px rgba(122,96,255,.25) inset}
+main{max-width:1180px;margin:0 auto;padding:22px 20px}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+h2{font-size:16px;margin:0 0 12px;font-weight:700}
+h3{font-size:13px;margin:14px 0 8px;color:var(--mut);font-weight:600;text-transform:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
-label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
-input,select{font:inherit;padding:8px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);min-width:0}
-input:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
-.btn{background:var(--acc);color:#fff;border:0;padding:9px 14px;border-radius:6px;cursor:pointer;font-weight:600;font-size:13px}
-.btn.sec{background:#e9edf3;color:var(--ink)}
-.btn.sm{padding:5px 9px;font-size:12px}
-.btn.del{background:transparent;color:var(--bad);padding:4px 6px}
+label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mut)}
+input,select,textarea{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#0a0a12;color:var(--ink);min-width:0}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--b);box-shadow:0 0 0 3px rgba(74,91,255,.25)}
+.btn{background:var(--grad);color:#fff;border:0;padding:9px 16px;border-radius:8px;cursor:pointer;font-weight:700;font-size:13px;text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:0 0 18px rgba(122,96,255,.35);transition:.15s}
+.btn:hover{filter:brightness(1.1);box-shadow:0 0 24px rgba(122,96,255,.55)}
+.btn:disabled{opacity:.5}
+.btn.sec{background:#1b1b2b;color:var(--ink);box-shadow:none;border:1px solid var(--line);text-shadow:none}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn.del{background:transparent;color:var(--bad);padding:4px 6px;box-shadow:none}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{color:var(--mut);font-weight:600;font-size:12px}
+tr:hover td{background:rgba(122,96,255,.04)}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 td input,td select{padding:5px 6px;width:100%}
 .tw{overflow-x:auto}
-.hint{color:var(--mut);font-size:12px;margin:4px 0 0}
-.warn{background:#fff4e5;border:1px solid #ffd9a8;color:#7a4a00;padding:8px 10px;border-radius:6px;font-size:12px;margin-top:8px}
-.pill{display:inline-block;padding:2px 8px;border-radius:99px;background:#eef1f6;font-size:11px;color:var(--mut)}
-.pill.bad{background:#fde8e6;color:var(--bad)}
+.hint{color:var(--mut);font-size:12px;margin:6px 0 0}
+.warn{background:rgba(255,184,77,.08);border:1px solid rgba(255,184,77,.35);color:#ffd59a;padding:8px 10px;border-radius:8px;font-size:12px;margin-top:8px}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;background:rgba(122,96,255,.15);font-size:11px;color:#c9c2ff}
+.pill.bad{background:rgba(255,93,115,.15);color:var(--bad)}
 .res{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:800px){.res{grid-template-columns:1fr}}
 .brk td{padding:6px}
-.brk tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+.brk tr.tot td{font-weight:800;border-top:1px solid var(--b)}
 .prices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.price{border:1px solid var(--line);border-radius:8px;padding:12px;text-align:center}
+@media(max-width:520px){.prices{grid-template-columns:1fr}}
+.price{border:1px solid var(--line);border-radius:12px;padding:14px 10px;text-align:center;background:#0a0a12;position:relative;overflow:hidden}
+.price::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:var(--grad)}
 .price .ch{font-size:12px;color:var(--mut)}
-.price .v{font-size:22px;font-weight:800;margin:4px 0;color:var(--acc2)}
+.price .v{font-size:22px;font-weight:800;margin:4px 0;background:linear-gradient(90deg,#c58bff,#7fa0ff 45%,#4dff95);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
 .price .s{font-size:11px;color:var(--mut)}
-.drop{border:2px dashed var(--line);border-radius:8px;padding:18px;text-align:center;color:var(--mut);cursor:pointer}
-.drop.over{border-color:var(--acc);background:#fff7f2}
+.drop{border:2px dashed #33335a;border-radius:12px;padding:22px;text-align:center;color:var(--mut);cursor:pointer;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--g);background:rgba(43,255,122,.05);color:var(--ink)}
 .empty{color:var(--mut);text-align:center;padding:16px}
 .hide{display:none}
-#sync{margin-left:auto;font-size:12px;color:#cfd8e6}
-#sync.err{color:#ffb4a8}
-#logout{background:transparent;border:1px solid rgba(255,255,255,.3);color:#fff;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px}
-#login{position:fixed;inset:0;background:var(--acc2);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
-#login .card{max-width:380px;width:100%}
-#login input{width:100%;margin:8px 0 12px}
+#sync{margin-left:auto;font-size:12px;color:var(--g)}
+#sync.err{color:var(--bad)}
+#logout{background:transparent;border:1px solid var(--line);color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px}
+#logout:hover{border-color:var(--p)}
+#login{position:fixed;inset:0;background:radial-gradient(800px 500px at 50% 30%,rgba(122,96,255,.18),transparent 70%),var(--bg);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+#login .card{max-width:380px;width:100%;text-align:center;padding:28px 24px}
+#login .logo{width:150px;height:150px;margin:0 auto 8px;display:block;filter:drop-shadow(0 0 24px rgba(122,96,255,.6))}
+#login h2 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+#login input{width:100%;margin:10px 0 12px;text-align:center}
 #login .btn{width:100%}
-#loginMsg{font-size:13px;margin-top:10px;color:var(--mut)}
+#loginMsg{font-size:13px;margin-top:12px;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b1b2b;border:1px solid var(--line);color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:30}
 </style>
 </head>
 <body>
 <header>
-  <h1>Nexos <span>3D</span> · Precificação</h1>
+  <div class="brand"><img src="logo.png" alt="Nexos 3D"><h1>Nexos <span>3D</span> · Precificação</h1></div>
   <nav id="nav">
     <button data-t="pecas" class="on">Peças</button>
     <button data-t="filamentos">Filamentos</button>
@@ -75,7 +91,8 @@ td input,td select{padding:5px 6px;width:100%}
 </header>
 <div id="login" class="hide">
   <div class="card">
-    <h2>Nexos 3D · Precificação</h2>
+    <img class="logo" src="logo.png" alt="Nexos 3D">
+    <h2>Nexos <span>3D</span> · Precificação</h2>
     <p class="hint">Entre com o e-mail cadastrado. Vamos enviar um link de acesso para a sua caixa de entrada.</p>
     <input id="loginEmail" type="email" placeholder="seu@email.com" autocomplete="email">
     <button class="btn" id="loginBtn">Enviar link de acesso</button>
