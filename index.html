@@ -194,7 +194,6 @@ td input,td select{padding:5px 6px;width:100%}
         <label>Suporte<select id="o_sup"><option value="auto">Automático (detecta)</option><option value="0">Sem suporte</option></select></label>
         <label>Quantidade<input id="o_qtd" type="number" min="1" value="1"></label>
         <label>Embalagem<select id="o_emb"></select></label>
-        <label>Margem (%)<input id="o_margem" type="number" min="0"></label>
         <label>Escala (%)<input id="o_esc" type="number" min="1" value="100"></label>
       </div>
       <h3>Estimativa</h3>
@@ -222,11 +221,19 @@ td input,td select{padding:5px 6px;width:100%}
         <div class="grid">
           <label>Nome do cliente<input id="e_cli" placeholder="Ex.: Maria"></label>
           <label>WhatsApp do cliente<input id="e_fone" type="tel" inputmode="tel" placeholder="(31) 99999-9999"></label>
+          <label>Margem (%)<input id="o_margem" type="number" min="0" step="1"></label>
           <label>Valor por unidade (R$)<input id="e_vu" type="number" step="0.01" min="0"></label>
           <label>Prazo de entrega (dias úteis)<input id="e_prazo" type="number" min="0" step="1"></label>
           <label>Validade (dias)<input id="e_val" type="number" min="1" step="1"></label>
-          <label>Material / cor<input id="e_mat" placeholder="Ex.: PLA branco"></label>
           <label style="grid-column:1/-1">Observações para o cliente<textarea id="e_obs" rows="2" placeholder="Ex.: Pintura à mão não inclusa. Personalização com nome inclusa."></textarea></label>
+        </div>
+        <p class="hint" style="margin-top:6px">Mude a margem para recalcular o valor, ou digite o valor negociado e a margem se ajusta sozinha.</p>
+        <div id="e_baixa" class="hide" style="margin-top:10px;border:1px solid rgba(255,93,115,.45);background:rgba(255,93,115,.07);border-radius:10px;padding:12px">
+          <div style="color:var(--bad);font-weight:700;font-size:13px" id="e_baixaTit">Margem abaixo do mínimo</div>
+          <div class="grid" style="margin-top:8px">
+            <label>Autorizado por (nome)<input id="e_aut" placeholder="Quem aprovou o desconto"></label>
+            <label style="grid-column:span 2">Justificativa<input id="e_just" placeholder="Ex.: cliente recorrente, pedido de 20 unidades"></label>
+          </div>
         </div>
         <div class="tot-venda" id="e_resumo"></div>
         <div class="row">
@@ -392,6 +399,7 @@ td input,td select{padding:5px 6px;width:100%}
       <label>WhatsApp da empresa<input data-ct="foneEmpresa" placeholder="(31) 97115-7398"></label>
       <label>Instagram<input data-ct="instagram" placeholder="@nexos3d"></label>
       <label>E-mail<input data-ct="emailEmpresa" placeholder="nexos4.3d@gmail.com"></label>
+      <label>Margem mínima do orçamento (%)<input data-c="margemMin" type="number" step="1"></label>
       <label>Validade padrão (dias)<input data-c="validade" type="number" step="1"></label>
       <label>Prazo base (dias úteis)<input data-c="prazoBase" type="number" step="1"></label>
       <label>Horas de impressão por dia<input data-c="horasDia" type="number" step="1"></label>
@@ -601,7 +609,7 @@ td input,td select{padding:5px 6px;width:100%}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 const MATS=["PLA","PLA+","PLA Silk","PETG","ABS","ASA","TPU","Nylon","PC","Resina","Outro"];
-const DEF={filamentos:[],impressoras:[],embalagens:[],pecas:[],catalogo:[],vendas:[],lancamentos:[],orcamentos:[],cfg:{empresa:"Nexos 3D",slogan:"Impressão 3D sob medida",validade:7,prazoBase:2,horasDia:10,fTempo:1,fPeso:1,moOrc:10,maxFlow:12,hCam:0.2,supDens:0.15,kwh:0.95,moHora:20,falha:5,margem:100,imposto:0,mlPct:0,mlFixo:0,shPct:0,shFixo:0,dirPct:0}};
+const DEF={filamentos:[],impressoras:[],embalagens:[],pecas:[],catalogo:[],vendas:[],lancamentos:[],orcamentos:[],cfg:{margemMin:30,empresa:"Nexos 3D",slogan:"Impressão 3D sob medida",validade:7,prazoBase:2,horasDia:10,fTempo:1,fPeso:1,moOrc:10,maxFlow:12,hCam:0.2,supDens:0.15,kwh:0.95,moHora:20,falha:5,margem:100,imposto:0,mlPct:0,mlFixo:0,shPct:0,shFixo:0,dirPct:0}};
 const KEY="nexos3d_v1";
 let DB;
 try{DB=JSON.parse(localStorage.getItem(KEY))||structuredClone(DEF)}catch(e){DB=structuredClone(DEF)}
@@ -1132,13 +1140,13 @@ function oCalc(fromGeo){
 function oOpts(){const keep=(id,html)=>{const v=$(id).value;$(id).innerHTML=html;if(v&&[...$(id).options].some(o=>o.value===v))$(id).value=v};
   keep("o_fil",DB.filamentos.length?DB.filamentos.map(x=>`<option value="${x.id}">${esc(x.material+" · "+x.nome)}</option>`).join(""):`<option value="">— cadastre um filamento —</option>`);
   keep("o_imp",DB.impressoras.length?DB.impressoras.map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join(""):`<option value="">— cadastre uma impressora —</option>`);
-  keep("o_emb",`<option value="">Sem embalagem</option>`+DB.embalagens.map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join(""));$("o_margem").placeholder=DB.cfg.margem}
+  keep("o_emb",`<option value="">Sem embalagem</option>`+DB.embalagens.map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join(""));if($("o_margem").value==="")$("o_margem").value=Math.max(mMin(),DB.cfg.margem);$("o_margem").min=0}
 function oSalvar(toCat){const{p,r}=oCalc(false);const nome=$("o_nome").value.trim();if(!nome)return alert("Dê um nome para a peça.");if(!p.filId||!p.impId)return alert("Escolha filamento e impressora.");if(!p.peso)return alert("Sem peso estimado ainda.");
   const peca={id:uid(),nome,filId:p.filId,peso:+p.peso.toFixed(1),h:p.h,m:p.m,impId:p.impId,embId:p.embId,qtd:1,mo:p.mo,outros:0,margem:$("o_margem").value===""?null:p.margem};DB.pecas.push(peca);
   if(toCat){const r2=v=>isFinite(v)?+v.toFixed(2):0;DB.catalogo.push({id:uid(),nome,pecaId:peca.id,sku:"",categoria:"",custo:+r.total.toFixed(2),pDir:r2(r.direto),pMl:r2(r.ml),pSh:r2(r.sh),estoque:0,ativo:true,desc:"",foto:""})}
   save();renderAll();alert(toCat?"Peça salva e adicionada ao catálogo.":"Peça salva na Precificação.")}
 $("o_salvar").onclick=()=>oSalvar(false);$("o_cat").onclick=()=>oSalvar(true);
-$("o_limpar").onclick=()=>{eVuManual=false;ePrazoManual=false;["e_cli","e_fone","e_obs","e_mat","e_vu"].forEach(i=>$(i).value="");$("e_msg").textContent="";OG=null;["o_nome","o_peso","o_x","o_y","o_z","o_margem"].forEach(i=>$(i).value="");$("o_h").value=0;$("o_m").value=0;$("o_qtd").value=1;$("o_esc").value=100;$("o_info").textContent="";$("o_placas").classList.add("hide");oCalc(false)};
+$("o_limpar").onclick=()=>{eVuManual=false;ePrazoManual=false;["e_cli","e_fone","e_obs","e_vu","e_aut","e_just","o_margem"].forEach(i=>$(i).value="");oOpts();$("e_msg").textContent="";OG=null;["o_nome","o_peso","o_x","o_y","o_z","o_margem"].forEach(i=>$(i).value="");$("o_h").value=0;$("o_m").value=0;$("o_qtd").value=1;$("o_esc").value=100;$("o_info").textContent="";$("o_placas").classList.add("hide");oCalc(false)};
 
 // ================= ORÇAMENTO PDF + WHATSAPP =================
 let eVuManual=false,ePrazoManual=false,LOGO=null;
@@ -1150,15 +1158,21 @@ function eDados(){const{p,r}=oCalc(false);const qtd=Math.max(1,num($("o_qtd").va
   const f=DB.filamentos.find(x=>x.id===p.filId);
   return{p,r,qtd,vu,total:vu*qtd,prazo,entrega:addUteis(new Date(),prazo),validade:new Date(Date.now()+val*864e5),
     cliente:$("e_cli").value.trim(),fone:$("e_fone").value.replace(/\D/g,""),item:$("o_nome").value.trim()||"Peça impressa em 3D",
-    material:$("e_mat").value.trim()||(f?`${f.material}${f.cor?" "+f.cor.toLowerCase():""}`:""),obs:$("e_obs").value.trim()}}
+    obs:$("e_obs").value.trim(),margem:margemDe(vu,r.total),aut:$("e_aut").value.trim(),just:$("e_just").value.trim()}}
+const mMin=()=>DB.cfg.margemMin??30;
+function margemDe(vu,custoUn){const f=1-(DB.cfg.dirPct||0)/100-(DB.cfg.imposto||0)/100;return custoUn>0?(vu*f/custoUn-1)*100:0}
 function eSync(){const{r}=oCalc(false);const qtd=Math.max(1,num($("o_qtd").value));
   if(!eVuManual&&isFinite(r.direto))$("e_vu").value=r.direto.toFixed(2);
   if(!ePrazoManual){const horas=(num($("o_h").value)+num($("o_m").value)/60)*qtd;$("e_prazo").value=Math.ceil(horas/(DB.cfg.horasDia||10))+(DB.cfg.prazoBase??2)}
   if(!$("e_val").value)$("e_val").value=DB.cfg.validade||7;
-  if(!$("e_mat").value){const f=DB.filamentos.find(x=>x.id===$("o_fil").value);if(f)$("e_mat").placeholder=`${f.material}${f.cor?" "+f.cor.toLowerCase():""}`}
-  const d=eDados();$("e_resumo").innerHTML=`<div><span>Total para o cliente</span><b>${R(d.total)}</b></div><div><span>Entrega até</span><b>${dBR(d.entrega)}</b></div><div><span>Lucro estimado</span><b class="${d.total-d.r.total*d.qtd>=0?"pos":"neg"}">${R(d.total-d.r.total*d.qtd)}</b></div>`}
-$("e_vu").addEventListener("input",()=>{eVuManual=true;eSync()});$("e_prazo").addEventListener("input",()=>{ePrazoManual=true;eSync()});
-["e_val","e_cli","e_mat"].forEach(i=>$(i).addEventListener("input",eSync));
+  const d=eDados();if(eVuManual&&document.activeElement!==$("o_margem"))$("o_margem").value=+d.margem.toFixed(1);
+  const baixa=d.vu>0&&d.margem<mMin()-0.05;$("e_baixa").classList.toggle("hide",!baixa);
+  $("e_baixaTit").textContent=`Margem de ${P(d.margem)}, abaixo do mínimo de ${mMin()}%. Informe quem autorizou e o motivo.`;
+  const lucro=d.total*(1-(DB.cfg.dirPct||0)/100-(DB.cfg.imposto||0)/100)-d.r.total*d.qtd;
+  $("e_resumo").innerHTML=`<div><span>Total para o cliente</span><b>${R(d.total)}</b></div><div><span>Margem</span><b class="${baixa?"neg":"pos"}">${P(d.margem)}</b></div><div><span>Lucro estimado</span><b class="${lucro>=0?"pos":"neg"}">${R(lucro)}</b></div><div><span>Entrega até</span><b>${dBR(d.entrega)}</b></div>`}
+$("e_vu").addEventListener("input",()=>{eVuManual=true;eSync()});
+$("o_margem").addEventListener("input",()=>{eVuManual=false;setTimeout(eSync)});$("e_prazo").addEventListener("input",()=>{ePrazoManual=true;eSync()});
+["e_val","e_cli"].forEach(i=>$(i).addEventListener("input",eSync));
 function proxNumero(){const a=new Date().getFullYear();const n=DB.orcamentos.filter(o=>String(o.numero||"").startsWith(a+"-")).length+1;return`${a}-${String(n).padStart(3,"0")}`}
 async function gerarPDF(d,numero){
   const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:"mm",format:"a4"});const W=210,M=16,c=DB.cfg;
@@ -1175,9 +1189,7 @@ async function gerarPDF(d,numero){
   doc.text("ITEM",M+3,y+6);doc.text("QTD",130,y+6,{align:"right"});doc.text("VALOR UN.",160,y+6,{align:"right"});doc.text("TOTAL",W-M-3,y+6,{align:"right"});
   y+=16;doc.setTextColor(20,20,30);doc.setFontSize(11);const nomeL=doc.splitTextToSize(d.item,95);doc.text(nomeL,M+3,y);
   doc.setFont("helvetica","normal");doc.text(String(d.qtd),130,y,{align:"right"});doc.text(R(d.vu),160,y,{align:"right"});doc.setFont("helvetica","bold");doc.text(R(d.total),W-M-3,y,{align:"right"});
-  y+=nomeL.length*5;doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(110,108,130);
-  const det=[d.material&&"Material: "+d.material,d.p.peso?`Peso aproximado: ${Math.round(d.p.peso)} g por peça`:"",(d.p.h||d.p.m)?`Tempo de impressão: ${fmtT((d.p.h*60+d.p.m)*60)} por peça`:""].filter(Boolean).join("  ·  ");
-  if(det){doc.text(doc.splitTextToSize(det,W-2*M-6),M+3,y+1);y+=6}
+  y+=nomeL.length*5;
   y+=4;doc.setDrawColor(225,224,235);doc.line(M,y,W-M,y);
   y+=12;doc.setFillColor(20,20,34);doc.roundedRect(W-M-72,y-8,72,20,3,3,"F");doc.setTextColor(170,168,200);doc.setFontSize(9);doc.text("TOTAL",W-M-66,y-1);
   doc.setTextColor(77,255,149);doc.setFont("helvetica","bold");doc.setFontSize(17);doc.text(R(d.total),W-M-5,y+7,{align:"right"});
@@ -1191,9 +1203,9 @@ async function gerarPDF(d,numero){
   doc.text([c.empresa||"Nexos 3D",c.foneEmpresa?"WhatsApp "+c.foneEmpresa:"",c.instagram||"",c.emailEmpresa||""].filter(Boolean).join("   ·   "),W/2,291,{align:"center"});
   return doc}
 const fmtFone=f=>{const d=f.replace(/^55/,"");return d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length===10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:f};
-function eValida(d){if(!d.item)return"Dê um nome para a peça.";if(!d.vu)return"Informe o valor por unidade.";return""}
+function eValida(d){if(!d.item)return"Dê um nome para a peça.";if(!d.vu)return"Informe o valor por unidade.";if(d.margem<mMin()-0.05&&(!d.aut||!d.just))return`A margem está em ${P(d.margem)}, abaixo de ${mMin()}%. Preencha quem autorizou e a justificativa.`;return""}
 function eRegistrar(d,numero,url){const o={id:uid(),numero,data:hoje(),cliente:d.cliente,fone:d.fone,item:d.item,qtd:d.qtd,vu:d.vu,total:d.total,custo:+(d.r.total*d.qtd).toFixed(2),
-  prazo:d.prazo,entrega:d.entrega.toISOString().slice(0,10),validade:d.validade.toISOString().slice(0,10),obs:d.obs,material:d.material,peso:d.p.peso,h:d.p.h,m:d.p.m,status:"Enviado",pdf:url||""};
+  prazo:d.prazo,entrega:d.entrega.toISOString().slice(0,10),validade:d.validade.toISOString().slice(0,10),obs:d.obs,margem:+d.margem.toFixed(1),abaixoMin:d.margem<mMin()-0.05,autorizado:d.aut,justificativa:d.just,peso:d.p.peso,h:d.p.h,m:d.p.m,status:"Enviado",pdf:url||""};
   DB.orcamentos.push(o);save();return o}
 $("e_pdf").onclick=async()=>{const d=eDados();const er=eValida(d);if(er)return alert(er);const numero=proxNumero();
   const doc=await gerarPDF(d,numero);doc.save(`Orcamento-${numero}-${(d.cliente||"cliente").replace(/[^\wÀ-ú]+/g,"-")}.pdf`);eRegistrar(d,numero,"");$("e_msg").textContent=`Orçamento ${numero} salvo e baixado.`};
@@ -1237,7 +1249,7 @@ function renderPainel(){
   const est=DB.catalogo.filter(c=>c.ativo&&num(c.estoque)<=2&&vendidos(c.id)>0).sort((a,b)=>a.estoque-b.estoque).slice(0,8);
   $("d_est").innerHTML=est.length?`<tr><th>Produto</th><th class="n">Estoque</th><th class="n">Vendidos</th></tr>`+est.map(c=>`<tr><td>${esc(c.nome)}</td><td class="n ${c.estoque<=0?"neg":""}">${c.estoque}</td><td class="n">${vendidos(c.id)}</td></tr>`).join(""):`<tr><td class="empty">Nenhum produto vendido com estoque baixo.</td></tr>`;
   const ol=[...DB.orcamentos].sort((a,b)=>(b.numero||"").localeCompare(a.numero||"")).slice(0,8);
-  $("d_orc").innerHTML=ol.length?`<tr><th>Nº</th><th>Cliente</th><th>Item</th><th class="n">Total</th><th>Status</th><th></th></tr>`+ol.map(o=>`<tr data-id="${o.id}"><td>${esc(o.numero)}</td><td>${esc(o.cliente||"—")}</td><td>${esc(o.item)}${o.qtd>1?` ×${o.qtd}`:""}</td><td class="n">${R(o.total)}</td>
+  $("d_orc").innerHTML=ol.length?`<tr><th>Nº</th><th>Cliente</th><th>Item</th><th class="n">Total</th><th>Status</th><th></th></tr>`+ol.map(o=>`<tr data-id="${o.id}"><td>${esc(o.numero)}</td><td>${esc(o.cliente||"—")}</td><td>${esc(o.item)}${o.qtd>1?` ×${o.qtd}`:""}${o.abaixoMin?` <span class="pill bad" title="${esc((o.autorizado||"")+": "+(o.justificativa||""))}">margem ${P(o.margem)}</span>`:""}</td><td class="n">${R(o.total)}</td>
     <td><select data-ost style="width:auto">${["Enviado","Aprovado","Recusado"].map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select></td><td>${/^https:\/\//.test(o.pdf||"")?`<a href="${esc(o.pdf)}" target="_blank" rel="noopener" style="color:var(--g)">PDF</a>`:""}</td></tr>`).join(""):`<tr><td class="empty">Nenhum orçamento enviado ainda. Use o Orçamento rápido.</td></tr>`;
   const ul=[...DB.vendas].sort((a,b)=>b.data.localeCompare(a.data)).slice(0,8);
   $("d_vendas").innerHTML=ul.length?`<tr><th>Data</th><th>Cliente</th><th>Canal</th><th class="n">Receita</th><th>Status</th></tr>`+ul.map(v=>`<tr><td>${fmtData(v.data)}</td><td>${esc(v.cliente||"—")}</td><td>${esc(v.canal)}</td><td class="n">${R(vendaTotais(v).receita)}</td><td><span class="st st-${v.status}">${v.status}</span></td></tr>`).join(""):`<tr><td class="empty">Nenhuma venda ainda.</td></tr>`;
