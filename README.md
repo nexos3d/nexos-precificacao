@@ -7,4 +7,4 @@ Sistema de precificação de peças impressas em 3D.
 - Cálculo por peça a partir do peso (g) e do tempo de impressão
 - Preço sugerido para venda direta, Mercado Livre e Shopee
 
-Página estática (`index.html`). Os dados ficam no navegador (localStorage); use Configurações → Backup.
+Página estática (`index.html`) com banco de dados no Supabase (projeto `nexos-precificacao`, org Nexos 3D). Login por link mágico no e-mail; só usuários convidados no painel do Supabase (Authentication → Users → Invite) conseguem entrar. Estrutura das tabelas em `supabase/schema.sql`.

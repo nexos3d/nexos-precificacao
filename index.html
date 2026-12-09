@@ -50,6 +50,14 @@ td input,td select{padding:5px 6px;width:100%}
 .drop.over{border-color:var(--acc);background:#fff7f2}
 .empty{color:var(--mut);text-align:center;padding:16px}
 .hide{display:none}
+#sync{margin-left:auto;font-size:12px;color:#cfd8e6}
+#sync.err{color:#ffb4a8}
+#logout{background:transparent;border:1px solid rgba(255,255,255,.3);color:#fff;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px}
+#login{position:fixed;inset:0;background:var(--acc2);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+#login .card{max-width:380px;width:100%}
+#login input{width:100%;margin:8px 0 12px}
+#login .btn{width:100%}
+#loginMsg{font-size:13px;margin-top:10px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -62,7 +70,18 @@ td input,td select{padding:5px 6px;width:100%}
     <button data-t="embalagens">Embalagens</button>
     <button data-t="config">Configurações</button>
   </nav>
+  <span id="sync"></span>
+  <button id="logout" class="hide">Sair</button>
 </header>
+<div id="login" class="hide">
+  <div class="card">
+    <h2>Nexos 3D · Precificação</h2>
+    <p class="hint">Entre com o e-mail cadastrado. Vamos enviar um link de acesso para a sua caixa de entrada.</p>
+    <input id="loginEmail" type="email" placeholder="seu@email.com" autocomplete="email">
+    <button class="btn" id="loginBtn">Enviar link de acesso</button>
+    <div id="loginMsg"></div>
+  </div>
+</div>
 <main>
 
 <!-- PEÇAS -->
@@ -202,7 +221,7 @@ td input,td select{padding:5px 6px;width:100%}
   </div>
   <div class="card">
     <h2>Backup</h2>
-    <p class="hint">Os dados ficam salvos neste navegador. Exporte um backup de vez em quando, e use a importação para levar os dados para outro computador ou celular.</p>
+    <p class="hint">Os dados ficam salvos no banco da Nexos (Supabase) e aparecem em qualquer computador ou celular depois do login. O backup é uma cópia extra de segurança.</p>
     <div class="row">
       <button class="btn" id="bkExp">Exportar backup (.json)</button>
       <button class="btn sec" id="bkImpBtn">Importar backup</button>
@@ -212,6 +231,7 @@ td input,td select{padding:5px 6px;width:100%}
 </section>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 const MATS=["PLA","PLA+","PLA Silk","PETG","ABS","ASA","TPU","Nylon","PC","Resina","Outro"];
 const DEF={filamentos:[],impressoras:[],embalagens:[],pecas:[],cfg:{kwh:0.95,moHora:20,falha:5,margem:100,imposto:0,mlPct:0,mlFixo:0,shPct:0,shFixo:0,dirPct:0}};
@@ -220,7 +240,42 @@ let DB;
 try{DB=JSON.parse(localStorage.getItem(KEY))||structuredClone(DEF)}catch(e){DB=structuredClone(DEF)}
 DB.cfg=Object.assign({},DEF.cfg,DB.cfg||{});
 for(const k of["filamentos","impressoras","embalagens","pecas"])DB[k]=DB[k]||[];
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){alert("Não foi possível salvar neste navegador.")}};
+// ---------- SUPABASE ----------
+const SB_URL="https://fzdnlfzoyfbgvfuxeerx.supabase.co",SB_KEY="sb_publishable_WaarKbMAgfcpIcXOCGB2OQ_Wd2M7oP8";
+const sb=window.supabase.createClient(SB_URL,SB_KEY);
+const COLS=["filamentos","impressoras","embalagens","pecas"];
+let synced={},online=false,syncT=null,pushing=null;
+const status=(t,err)=>{const e=document.getElementById("sync");e.textContent=t;e.classList.toggle("err",!!err)};
+function snap(){const s={};COLS.forEach(c=>{s[c]={};DB[c].forEach(x=>s[c][x.id]=JSON.stringify(x))});s.config={default:JSON.stringify(DB.cfg)};return s}
+async function push(){
+  if(!online)return;
+  const now=snap();status("Salvando…");
+  try{
+    for(const t of[...COLS,"config"]){
+      const a=now[t],b=synced[t]||{};
+      const up=Object.keys(a).filter(id=>a[id]!==b[id]).map(id=>({id,data:JSON.parse(a[id]),updated_at:new Date().toISOString()}));
+      const del=Object.keys(b).filter(id=>!(id in a));
+      if(up.length){const{error}=await sb.from(t).upsert(up);if(error)throw error}
+      if(del.length){const{error}=await sb.from(t).delete().in("id",del);if(error)throw error}
+    }
+    synced=now;status("✓ Salvo no banco");
+  }catch(e){console.error(e);status("Erro ao salvar no banco, tentando de novo…",true);clearTimeout(syncT);syncT=setTimeout(flush,5000)}
+}
+function flush(){clearTimeout(syncT);pushing=(pushing||Promise.resolve()).then(push);return pushing}
+async function pull(){
+  status("Carregando…");
+  const res=await Promise.all([...COLS,"config"].map(t=>sb.from(t).select("id,data")));
+  const bad=res.find(r=>r.error);if(bad)throw bad.error;
+  const vazio=res.every(r=>!r.data.length);
+  const temLocal=COLS.some(c=>DB[c].length);
+  online=true;
+  if(vazio&&temLocal){synced={};await flush();return}
+  COLS.forEach((c,i)=>DB[c]=res[i].data.map(r=>({...r.data,id:r.id})));
+  const cfg=res[4].data.find(r=>r.id==="default");if(cfg)DB.cfg=Object.assign({},DEF.cfg,cfg.data);
+  try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(_){}
+  synced=snap();status("✓ Conectado ao banco");
+}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}if(online){clearTimeout(syncT);syncT=setTimeout(flush,700)}};
 const $=id=>document.getElementById(id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:0};
@@ -359,7 +414,7 @@ $("tblEmb").addEventListener("click",e=>{if(!e.target.hasAttribute("data-del"))r
 document.querySelectorAll("[data-c]").forEach(inp=>{inp.value=DB.cfg[inp.dataset.c];inp.oninput=()=>{DB.cfg[inp.dataset.c]=num(inp.value);save();calc()}});
 $("bkExp").onclick=()=>{const b=new Blob([JSON.stringify(DB,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`nexos3d-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();};
 $("bkImpBtn").onclick=()=>$("bkImp").click();
-$("bkImp").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.cfg)throw 0;if(!confirm("Substituir todos os dados atuais pelo backup?"))return;DB=Object.assign(structuredClone(DEF),d);DB.cfg=Object.assign({},DEF.cfg,d.cfg);save();location.reload();}catch(_){alert("Arquivo de backup inválido.")}};
+$("bkImp").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.cfg)throw 0;if(!confirm("Substituir todos os dados atuais pelo backup?"))return;DB=Object.assign(structuredClone(DEF),d);DB.cfg=Object.assign({},DEF.cfg,d.cfg);save();await flush();location.reload();}catch(_){alert("Arquivo de backup inválido.")}};
 
 // ---------- PEÇAS ----------
 let editId=null;
@@ -421,7 +476,26 @@ $("tblPecas").addEventListener("click",e=>{const tr=e.target.closest("tr");const
     $("p_nome").value=p.nome;$("p_fil").value=p.filId;$("p_peso").value=p.peso;$("p_h").value=p.h;$("p_m").value=p.m;$("p_imp").value=p.impId;$("p_emb").value=p.embId||"";$("p_qtd").value=p.qtd;$("p_mo").value=p.mo;$("p_outros").value=p.outros;$("p_margem").value=p.margem??"";calc();scrollTo({top:0,behavior:"smooth"});}});
 
 function renderAll(){opts();renderFil();renderImpr();renderEmb();renderPecas();$("p_margem").placeholder=DB.cfg.margem;calc();}
+function syncCfgInputs(){document.querySelectorAll("[data-c]").forEach(inp=>inp.value=DB.cfg[inp.dataset.c])}
+async function entrar(){
+  $("login").classList.add("hide");$("logout").classList.remove("hide");
+  try{await pull()}catch(e){console.error(e);status("Sem conexão com o banco: usando dados deste navegador",true)}
+  syncCfgInputs();renderAll();
+}
+$("loginBtn").onclick=async()=>{
+  const email=$("loginEmail").value.trim();if(!email)return;
+  $("loginBtn").disabled=true;$("loginMsg").textContent="Enviando…";
+  const{error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.origin}});
+  $("loginBtn").disabled=false;
+  $("loginMsg").textContent=error?"Não foi possível enviar. Confira se este e-mail tem acesso liberado.":"Pronto! Abra o e-mail e clique no link para entrar.";
+};
+$("loginEmail").addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click()});
+$("logout").onclick=async()=>{await flush();await sb.auth.signOut();location.reload()};
+window.addEventListener("beforeunload",e=>{if(online&&JSON.stringify(snap())!==JSON.stringify(synced)){flush();e.preventDefault()}});
 renderAll();
+let _entrou=false;
+sb.auth.onAuthStateChange((ev,session)=>{if(session&&!_entrou){_entrou=true;setTimeout(entrar)}});
+sb.auth.getSession().then(({data})=>{if(!data.session)$("login").classList.remove("hide")});
 </script>
 </body>
 </html>
