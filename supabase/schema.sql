@@ -42,3 +42,10 @@ begin
     execute format('grant select, insert, update, delete on public.%I to anon, authenticated', t);
   end loop;
 end $$;
+
+-- 09/12/2026: orçamentos + pasta pública de PDFs
+create table if not exists public.orcamentos (id text primary key, data jsonb not null, updated_at timestamptz not null default now(), updated_by uuid default auth.uid());
+alter table public.orcamentos enable row level security;
+-- policy "acesso publico" (anon, authenticated) e grants iguais às outras tabelas
+insert into storage.buckets (id, name, public) values ('orcamentos','orcamentos', true) on conflict (id) do nothing;
+-- policies em storage.objects: "orcamentos envio" (insert) e "orcamentos leitura" (select) para bucket_id = 'orcamentos'
