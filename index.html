@@ -1268,7 +1268,11 @@ async function gerarPDF(d,numero){
   y+=16;doc.setTextColor(20,20,30);doc.setFontSize(11);const nomeL=doc.splitTextToSize(d.item,105);doc.setFont("helvetica","bold");doc.text(nomeL,M+3,y);
   doc.setFont("helvetica","normal");doc.text(String(d.qtd),140,y,{align:"right"});doc.text(R(d.vu),168,y,{align:"right"});doc.setFont("helvetica","bold");doc.text(R(d.total),W-M-3,y,{align:"right"});
   y+=nomeL.length*5;doc.setDrawColor(225,224,235);doc.line(M,y,W-M,y);
-  if(d.foto){try{const pr=doc.getImageProperties(d.foto);const bw=W-2*M,bh=d.obs&&d.obs.length>140?72:84;y+=6;doc.setFillColor(246,246,250);doc.roundedRect(M,y,bw,bh,3,3,"F");
+  // espaço que o resto do conteúdo precisa (prazo, validade, observações, condições) para caber tudo na página
+  doc.setFont("helvetica","normal");doc.setFontSize(10);
+  const blocos=[["Observações",d.obs],["Condições",c.condicoes||"Pagamento via Pix, cartão ou dinheiro. A produção começa após a confirmação do pedido."]].filter(b=>b[1]).map(([t,txt])=>[t,doc.splitTextToSize(txt,W-2*M)]);
+  const resto=14+29+blocos.reduce((a,[,L])=>a+7.5+L.length*4.6,0);const limite=279;
+  if(d.foto){try{const pr=doc.getImageProperties(d.foto);const bw=W-2*M;const livre=limite-y-6-7-resto;const bh=Math.max(40,Math.min(95,livre));y+=6;doc.setFillColor(246,246,250);doc.roundedRect(M,y,bw,bh,3,3,"F");
       const k=Math.min((bw-8)/pr.width,(bh-8)/pr.height),iw=pr.width*k,ih=pr.height*k;doc.addImage(d.foto,"JPEG",M+(bw-iw)/2,y+(bh-ih)/2,iw,ih);
       y+=bh+5;doc.setFont("helvetica","italic");doc.setFontSize(8.5);doc.setTextColor(120,118,140);
       doc.text("Imagem meramente ilustrativa, para visualizar a forma da impressão. Cores e acabamento podem variar.",W/2,y,{align:"center"});y+=2}catch(e){console.error(e)}}
@@ -1277,8 +1281,8 @@ async function gerarPDF(d,numero){
   doc.setTextColor(20,20,30);doc.setFontSize(11);doc.text("Prazo de entrega",M,y-2);doc.setFont("helvetica","normal");doc.setFontSize(10);
   doc.text(d.prazo?`${d.prazo} dia${d.prazo>1?"s":""} úte${d.prazo>1?"is":"il"} após a aprovação (previsão: ${dBR(d.entrega)})`:"Pronta entrega",M,y+4);
   doc.setFont("helvetica","bold");doc.setFontSize(11);doc.text("Validade",M,y+13);doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text("Este orçamento vale até "+dBR(d.validade)+".",M,y+19);
-  y+=29;const blocos=[["Observações",d.obs],["Condições",c.condicoes||"Pagamento via Pix, cartão ou dinheiro. A produção começa após a confirmação do pedido."]].filter(b=>b[1]);
-  for(const[t,txt]of blocos){const L=doc.splitTextToSize(txt,W-2*M);if(y+2+L.length*4.6>280){doc.addPage();y=20}
+  y+=29;
+  for(const[t,L]of blocos){if(y+2+L.length*4.6>limite+1){doc.addPage();y=20}
     doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(20,20,30);doc.text(t,M,y);doc.setFont("helvetica","normal");doc.setFontSize(10);doc.setTextColor(60,58,80);
     doc.text(L,M,y+5.5);y+=7.5+L.length*4.6}
   for(let pg=1;pg<=doc.getNumberOfPages();pg++){doc.setPage(pg);doc.setFillColor(8,8,16);doc.rect(0,282,W,15,"F");doc.setTextColor(200,198,230);doc.setFont("helvetica","normal");doc.setFontSize(9);
