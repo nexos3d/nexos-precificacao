@@ -171,7 +171,7 @@ td input,td select{padding:5px 6px;width:100%}
         <label>Filamento<select id="o_fil"></select></label>
         <label>Impressora<select id="o_imp"></select></label>
         <label>Preenchimento<select id="o_inf"><option value="10">10% (leve)</option><option value="15" selected>15% (padrão)</option><option value="25">25% (reforçado)</option><option value="40">40% (resistente)</option><option value="100">100% (maciço)</option></select></label>
-        <label>Suporte<select id="o_sup"><option value="0">Não precisa</option><option value="0.1">Pouco</option><option value="0.25">Bastante</option></select></label>
+        <label>Suporte<select id="o_sup"><option value="auto">Automático (detecta)</option><option value="0">Sem suporte</option></select></label>
         <label>Quantidade<input id="o_qtd" type="number" min="1" value="1"></label>
         <label>Embalagem<select id="o_emb"></select></label>
         <label>Margem (%)<input id="o_margem" type="number" min="0"></label>
@@ -322,8 +322,11 @@ td input,td select{padding:5px 6px;width:100%}
       <label>Ajuste de tempo (×)<input data-c="fTempo" type="number" step="0.05"></label>
       <label>Ajuste de peso (×)<input data-c="fPeso" type="number" step="0.05"></label>
       <label>Mão de obra no orçamento (min)<input data-c="moOrc" type="number" step="1"></label>
+      <label>Altura de camada (mm)<input data-c="hCam" type="number" step="0.04"></label>
+      <label>Vazão máx. do filamento (mm³/s)<input data-c="maxFlow" type="number" step="1"></label>
+      <label>Densidade do suporte (0–1)<input data-c="supDens" type="number" step="0.01"></label>
     </div>
-    <p class="hint">Para calibrar: faça um orçamento de uma peça que você já imprimiu, compare com o tempo e o peso reais e ajuste. Ex.: se o real foi 20% mais demorado, coloque 1,2 no tempo.</p>
+    <p class="hint">Para calibrar: faça um orçamento de uma peça que você já imprimiu, compare com o tempo e o peso reais e ajuste. Ex.: se o real foi 20% mais demorado, coloque 1,2 no tempo. A vazão máxima vem do perfil do filamento no Bambu: Generic PLA 12, Bambu PLA Basic 21.</p>
   </div>
   <div class="card">
     <h2>Taxas dos canais de venda</h2>
@@ -471,11 +474,80 @@ td input,td select{padding:5px 6px;width:100%}
 </section>
 </main>
 
+<script type="text/plain" id="slicerSrc">self.onmessage=e=>{
+ const{tri,P}=e.data;const n=tri.length/9;
+ let zmin=1e9,zmax=-1e9;for(let i=2;i<tri.length;i+=3){if(tri[i]<zmin)zmin=tri[i];if(tri[i]>zmax)zmax=tri[i]}
+ for(let i=2;i<tri.length;i+=3)tri[i]-=zmin;zmax-=zmin;
+ const tz0=new Float32Array(n),tz1=new Float32Array(n),nx=new Float32Array(n),ny=new Float32Array(n);
+ let up=0,down=0,sup=0,vol=0;
+ for(let t=0;t<n;t++){const o=t*9;const ax=tri[o],ay=tri[o+1],az=tri[o+2],bx=tri[o+3],by=tri[o+4],bz=tri[o+5],cx=tri[o+6],cy=tri[o+7],cz=tri[o+8];
+  const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;const Nx=uy*vz-uz*vy,Ny=uz*vx-ux*vz,Nz=ux*vy-uy*vx;const L=Math.hypot(Nx,Ny,Nz)||1;
+  const area=L/2,nz=Nz/L;nx[t]=Nx/L;ny[t]=Ny/L;
+  vol+=(ax*(by*cz-bz*cy)-ay*(bx*cz-bz*cx)+az*(bx*cy-by*cx))/6;
+  tz0[t]=Math.min(az,bz,cz);tz1[t]=Math.max(az,bz,cz);
+  if(nz>0.5)up+=area*nz;else if(nz<-0.5)down+=area*-nz;
+  const zc=(az+bz+cz)/3;if(nz<-P.supCos&&zc>0.4)sup+=area*-nz*zc;}
+ if(vol<0){for(let t=0;t<n;t++){nx[t]=-nx[t];ny[t]=-ny[t]}}
+ const ord=Array.from({length:n},(_,i)=>i).sort((a,b)=>tz0[a]-tz0[b]);
+ const h=P.h,w=P.w,cap=v=>Math.min(v,P.maxFlow/(w*h));
+ const ovc=new Float32Array(n);for(let t=0;t<n;t++){const o=t*9;const ux=tri[o+3]-tri[o],uy=tri[o+4]-tri[o+1],uz=tri[o+5]-tri[o+2],vx=tri[o+6]-tri[o],vy=tri[o+7]-tri[o+1],vz=tri[o+8]-tri[o+2];
+  let Nz=ux*vy-uy*vx;const L=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,Nz)||1;Nz=Nz/L*(vol<0?-1:1);
+  if(Nz>=0){ovc[t]=1e9;continue}const fr=h*(-Nz)/Math.sqrt(Math.max(1e-6,1-Nz*Nz))/w;ovc[t]=fr<0.25?1e9:fr<0.5?50:fr<0.75?30:10}
+ const vO=cap(P.vOuter),vI=cap(P.vInner),vF=cap(P.vInfill),vS=cap(P.vSolid),vSp=cap(P.vSupport);
+ const scv=P.scv||5;
+ // tempo de um laço fechado com aceleração e velocidade de junção (modelo tipo Klipper)
+ function loopTime(sx,sy,cp,v0_,a){const m=sx.length;const vv=new Float64Array(m);for(let i=0;i<m;i++)vv[i]=Math.min(v0_,cp[i]);if(!m)return 0;const jd=scv*scv*(Math.SQRT2-1)/a;
+  const L=new Float64Array(m),ux=new Float64Array(m),uy=new Float64Array(m);
+  for(let i=0;i<m;i++){const dx=sx[(i+1)%m]-sx[i],dy=sy[(i+1)%m]-sy[i];const l=Math.hypot(dx,dy)||1e-9;L[i]=l;ux[i]=dx/l;uy[i]=dy/l}
+  const vj=new Float64Array(m);for(let i=0;i<m;i++){const p=(i-1+m)%m;const vm=Math.min(vv[p],vv[i]);const c=-(ux[p]*ux[i]+uy[p]*uy[i]);
+   if(c>0.999999){vj[i]=0;continue}if(c<-0.999999){vj[i]=vm;continue}const s=Math.sqrt(0.5*(1-c));const R=jd*s/(1-s);vj[i]=Math.min(vm,Math.sqrt(a*R))}
+  // passe para frente e para trás (lookahead simplificado)
+  for(let k=0;k<2;k++){for(let i=0;i<m;i++){const nx_=(i+1)%m;vj[nx_]=Math.min(vj[nx_],Math.sqrt(vj[i]*vj[i]+2*a*L[i]))}
+   for(let i=m-1;i>=0;i--){const nx_=(i+1)%m;vj[i]=Math.min(vj[i],Math.sqrt(vj[nx_]*vj[nx_]+2*a*L[i]))}}
+  let t=0;for(let i=0;i<m;i++){const v=vv[i],v0=Math.min(vj[i],v),v1=Math.min(vj[(i+1)%m],v),l=L[i];const da=(v*v-v0*v0)/(2*a),dd=(v*v-v1*v1)/(2*a);
+   if(da+dd<=l)t+=(v-v0)/a+(v-v1)/a+(l-da-dd)/v;else{const vp=Math.sqrt(Math.max((2*a*l+v0*v0+v1*v1)/2,Math.max(v0,v1)**2));t+=vp>Math.max(v0,v1)+1e-9?(vp-v0)/a+(vp-v1)/a:2*l/(v0+v1||1)}}
+  return t}
+ let ptr=0,act=[],tLayers=0,vWalls=0,vInf=0,layers=0,islands=0;
+ const q=x=>Math.round(x*2000);
+ for(let z=h/2;z<zmax;z+=h){layers++;
+  while(ptr<n&&tz0[ord[ptr]]<=z)act.push(ord[ptr++]);
+  act=act.filter(t=>tz1[t]>z);
+  let A=0,Per=0;const SX=[],SY=[],EX=[],EY=[],CP=[],start=new Map();
+  for(const t of act){const o=t*9;const pts=[];
+   for(const[i,j]of[[0,1],[1,2],[2,0]]){let a=o+i*3,b=o+j*3;if(tri[a+2]>tri[b+2]||(tri[a+2]===tri[b+2]&&(tri[a]>tri[b]||(tri[a]===tri[b]&&tri[a+1]>tri[b+1])))){const s_=a;a=b;b=s_}
+    const z1=tri[a+2],z2=tri[b+2];if(z1<=z&&z2>z){const k=(z-z1)/(z2-z1);pts.push(tri[a]+k*(tri[b]-tri[a]),tri[a+1]+k*(tri[b+1]-tri[a+1]))}}
+   if(pts.length<4)continue;let px=pts[0],py=pts[1],qx=pts[2],qy=pts[3];
+   if((qx-px)*-ny[t]+(qy-py)*nx[t]<0){[px,qx]=[qx,px];[py,qy]=[qy,py]}
+   A+=(px*qy-qx*py)/2;const l=Math.hypot(qx-px,qy-py);if(l<1e-6)continue;Per+=l;
+   const id=SX.length;CP.push(ovc[t]);SX.push(px);SY.push(py);EX.push(qx);EY.push(qy);start.set(q(px)+","+q(py),id)}
+  // encadeia segmentos em laços
+  const used=new Uint8Array(SX.length);let tO=0,tI=0,loops=0;
+  for(let s0=0;s0<SX.length;s0++){if(used[s0])continue;const lx=[],ly=[],lc=[];let s=s0,guard=0;
+   while(s!==undefined&&!used[s]&&guard++<1e6){used[s]=1;lx.push(SX[s]);ly.push(SY[s]);lc.push(CP[s]);s=start.get(q(EX[s])+","+q(EY[s]))}
+   // simplifica (resolução do fatiador ~0,012 mm): remove pontos quase colineares e trechos minúsculos
+   const fx=[],fy=[],fc=[];for(let i=0;i<lx.length;i++){if(fx.length){const dx=lx[i]-fx[fx.length-1],dy=ly[i]-fy[fy.length-1];if(dx*dx+dy*dy<0.0004){fc[fc.length-1]=Math.min(fc[fc.length-1],lc[i]);continue}}fx.push(lx[i]);fy.push(ly[i]);fc.push(lc[i])}
+   if(fx.length<2)continue;loops++;
+   let len=0;for(let i=0;i<fx.length;i++)len+=Math.hypot(fx[(i+1)%fx.length]-fx[i],fy[(i+1)%fx.length]-fy[i]);
+   const nW=len<P.walls*w*4?1:P.walls; // detalhes muito finos: só 1 parede
+   const big=fc.map(()=>1e9);tO+=loopTime(fx,fy,fc,vO,P.accOuter);if(nW>1)tI+=(nW-1)*loopTime(fx,fy,big,vI,P.accInner)}
+  islands+=loops;
+  A=Math.abs(A);const wallA=Math.min(A,Per*P.walls*w);const inner=Math.max(0,A-wallA);
+  const infLen=inner*P.inf/w;const it=infLen/vF*1.15+(inner>0?Math.sqrt(inner)/w*P.inf*0.02:0);
+  const travel=loops*P.travelPerIsland;
+  tLayers+=Math.max(P.minLayer,tO+tI+it+travel)+P.layerChange;
+  vWalls+=wallA*h;vInf+=inner*P.inf*h;
+ }
+ const solid=Math.min(up*P.top+down*P.bottom,Math.abs(vol))*(1-P.inf);
+ const tSolid=solid/(w*h)/vS*1.1;
+ const supVol=P.supOn?sup*P.supDens:0;const tSup=supVol/(w*h)/vSp*1.25+(P.supOn&&supVol>0?layers*0.8:0);
+ self.postMessage({modelVol:vWalls+vInf+solid,supVol,tModel:tLayers+tSolid,tSup,layers,islands,vol:Math.abs(vol),zmax});
+};
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 const MATS=["PLA","PLA+","PLA Silk","PETG","ABS","ASA","TPU","Nylon","PC","Resina","Outro"];
-const DEF={filamentos:[],impressoras:[],embalagens:[],pecas:[],catalogo:[],vendas:[],lancamentos:[],cfg:{fTempo:1,fPeso:1,moOrc:10,kwh:0.95,moHora:20,falha:5,margem:100,imposto:0,mlPct:0,mlFixo:0,shPct:0,shFixo:0,dirPct:0}};
+const DEF={filamentos:[],impressoras:[],embalagens:[],pecas:[],catalogo:[],vendas:[],lancamentos:[],cfg:{fTempo:1,fPeso:1,moOrc:10,maxFlow:12,hCam:0.2,supDens:0.15,kwh:0.95,moHora:20,falha:5,margem:100,imposto:0,mlPct:0,mlFixo:0,shPct:0,shFixo:0,dirPct:0}};
 const KEY="nexos3d_v1";
 let DB;
 try{DB=JSON.parse(localStorage.getItem(KEY))||structuredClone(DEF)}catch(e){DB=structuredClone(DEF)}
@@ -924,13 +996,22 @@ async function load3MF(buf){
       const fils=[...p.getElementsByTagName("filament")];const peso=num(md("weight"))||fils.reduce((a,f)=>a+num(f.getAttribute("used_g")),0);
       return{idx:md("index"),seg:num(md("prediction")),peso,tipo:fils.map(f=>f.getAttribute("type")).filter(Boolean).join(" + ")}}).filter(p=>p.seg||p.peso);
     if(plates.length)return{exato:true,plates}}
-  let tris=[],scale=1;
-  for(const f of Object.keys(zip.files).filter(n=>/\.model$/i.test(n))){
-    const x=new DOMParser().parseFromString(await zip.file(f).async("string"),"text/xml");const u=(x.documentElement.getAttribute("unit")||"millimeter").toLowerCase();
-    scale=u==="inch"?25.4:u==="centimeter"?10:u==="meter"?1000:u==="micron"?0.001:1;
-    for(const mesh of x.getElementsByTagNameNS("*","mesh")){const V=[...mesh.getElementsByTagNameNS("*","vertex")].map(v=>[+v.getAttribute("x")*scale,+v.getAttribute("y")*scale,+v.getAttribute("z")*scale]);
-      for(const t of mesh.getElementsByTagNameNS("*","triangle")){const a=V[+t.getAttribute("v1")],b=V[+t.getAttribute("v2")],c=V[+t.getAttribute("v3")];if(a&&b&&c)tris.push(...a,...b,...c)}}}
-  if(!tris.length)throw new Error("sem malha");return{geo:geomFromTris(Float32Array.from(tris))}}
+  const docs={},objs={};let root=null;
+  for(const f of Object.keys(zip.files).filter(n=>/\.model$/i.test(n))){const x=new DOMParser().parseFromString(await zip.file(f).async("string"),"text/xml");const path="/"+f.replace(/^\//,"");docs[path]=x;
+    if(/3dmodel\.model$/i.test(f))root=path;for(const o of x.getElementsByTagNameNS("*","object"))objs[path+"#"+o.getAttribute("id")]=o}
+  const unit=x=>{const u=(x.documentElement.getAttribute("unit")||"millimeter").toLowerCase();return u==="inch"?25.4:u==="centimeter"?10:u==="meter"?1000:u==="micron"?0.001:1};
+  const M=t=>{const v=(t||"1 0 0 0 1 0 0 0 1 0 0 0").trim().split(/\s+/).map(Number);return v.length===12?v:[1,0,0,0,1,0,0,0,1,0,0,0]};
+  const mul=(a,b)=>{const r=new Array(12);for(let i=0;i<4;i++)for(let j=0;j<3;j++){r[i*3+j]=a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j]+(i===3?b[9+j]:0)}return r};
+  const tris=[];
+  const emit=(path,id,T,d=0)=>{const o=objs[path+"#"+id];if(!o||d>8)return;const sc=unit(docs[path]);
+    for(const mesh of o.getElementsByTagNameNS("*","mesh")){const V=[...mesh.getElementsByTagNameNS("*","vertex")].map(v=>{const x=+v.getAttribute("x")*sc,y=+v.getAttribute("y")*sc,z=+v.getAttribute("z")*sc;
+        return[x*T[0]+y*T[3]+z*T[6]+T[9],x*T[1]+y*T[4]+z*T[7]+T[10],x*T[2]+y*T[5]+z*T[8]+T[11]]});
+      for(const t of mesh.getElementsByTagNameNS("*","triangle")){const a=V[+t.getAttribute("v1")],b=V[+t.getAttribute("v2")],c=V[+t.getAttribute("v3")];if(a&&b&&c)tris.push(...a,...b,...c)}}
+    for(const c of o.getElementsByTagNameNS("*","component")){const cp=c.getAttribute("p:path")||[...c.attributes].find(a=>/path$/i.test(a.name))?.value||path;emit("/"+cp.replace(/^\//,""),c.getAttribute("objectid"),mul(M(c.getAttribute("transform")),T),d+1)}};
+  const items=root?[...docs[root].getElementsByTagNameNS("*","item")]:[];
+  if(items.length)items.forEach(it=>{if(it.getAttribute("printable")==="0")return;emit(root,it.getAttribute("objectid"),M(it.getAttribute("transform")))});
+  else Object.keys(objs).forEach(k=>{const[p,id]=k.split("#");if(objs[k].getElementsByTagNameNS("*","mesh").length)emit(p,id,M())});
+  if(!tris.length)throw new Error("sem malha");const tri=Float32Array.from(tris);return{geo:{...geomFromTris(tri),tri}}}
 function parseGcode(txt){const head=txt.slice(0,60000)+txt.slice(-60000);
   const t=head.match(/total estimated time:\s*([^\n;]+)/i)||head.match(/model printing time:\s*([^\n;]+)/i)||head.match(/estimated printing time[^=]*=\s*([^\n]+)/i);
   const w=head.match(/total filament weight \[g\]\s*:\s*([\d.]+)/i)||head.match(/filament used \[g\]\s*=\s*([\d.]+)/i);
@@ -939,7 +1020,7 @@ function parseGcode(txt){const head=txt.slice(0,60000)+txt.slice(-60000);
 async function oArquivo(f){
   $("o_info").textContent="Lendo "+f.name+"…";$("o_placas").classList.add("hide");
   try{const buf=await f.arrayBuffer();const nm=f.name.toLowerCase();let r;
-    if(nm.endsWith(".stl"))r={geo:geomFromTris(parseSTL(buf))};
+    if(nm.endsWith(".stl")){const tri=parseSTL(buf);r={geo:{...geomFromTris(tri),tri}}}
     else if(nm.endsWith(".gcode"))r=parseGcode(new TextDecoder().decode(buf));
     else if(nm.endsWith(".3mf"))r=await load3MF(buf);
     else throw new Error("formato");
@@ -947,7 +1028,7 @@ async function oArquivo(f){
     if(r.exato){const ps=r.plates;const usar=p=>{OG={exato:true,peso:p.peso,seg:p.seg};$("o_info").innerHTML=`<b style="color:var(--g)">Arquivo fatiado do Bambu:</b> placa ${esc(p.idx)} · ${p.peso.toLocaleString("pt-BR",{maximumFractionDigits:1})} g · ${fmtT(p.seg)}${p.tipo?" · "+esc(p.tipo):""}. Valores exatos do fatiador.`;oCalc(true)};
       if(ps.length>1){$("o_placas").innerHTML=ps.map((p,i)=>`<button class="btn sm sec" data-p="${i}">Placa ${esc(p.idx)} · ${p.peso.toFixed(0)} g · ${fmtT(p.seg)}</button>`).join("");$("o_placas").classList.remove("hide");$("o_placas").onclick=e=>{const i=e.target.dataset.p;if(i!=null)usar(ps[i])}}
       usar(ps[0]);return}
-    OG=r.geo;$("o_info").innerHTML=`<b style="color:var(--ink)">${esc(f.name)}</b>: ${OG.x.toFixed(0)} × ${OG.y.toFixed(0)} × ${OG.z.toFixed(0)} mm · volume ${(OG.vol/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})} cm³`;oCalc(true)
+    OG=r.geo;setTimeout(oSlice);$("o_info").innerHTML=`<b style="color:var(--ink)">${esc(f.name)}</b>: ${OG.x.toFixed(0)} × ${OG.y.toFixed(0)} × ${OG.z.toFixed(0)} mm · volume ${(OG.vol/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})} cm³`;oCalc(true)
   }catch(e){console.error(e);OG=null;$("o_info").innerHTML=`<span class="neg">Não consegui ler esse arquivo. Envie um STL ou 3MF, ou use as medidas.</span>`}}
 const fmtT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?`${h}h${String(m).padStart(2,"0")}`:`${m} min`};
 $("o_drop").onclick=()=>$("o_file").click();
@@ -957,18 +1038,25 @@ $("o_file").onchange=e=>{if(e.target.files[0])oArquivo(e.target.files[0]);e.targ
 $("o_usarMed").onclick=()=>{const x=num($("o_x").value),y=num($("o_y").value),z=num($("o_z").value);if(!x||!y||!z)return alert("Preencha comprimento, largura e altura.");
   const f=num($("o_forma").value),vol=x*y*z*f;const area=2*(x*y+x*z+y*z)*(f<0.3?1.6:1.1);
   OG={vol,area,x,y,z,medidas:true};$("o_info").innerHTML=`Estimativa por medidas: ${x}×${y}×${z} mm · volume aproximado ${(vol/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})} cm³ <span class="pill">aproximado</span>`;oCalc(true)};
+function oParams(){const c=DB.cfg;return{h:c.hCam||0.2,w:0.42,walls:2,inf:num($("o_inf").value)/100,vOuter:200,vInner:300,vInfill:270,vSolid:250,vSupport:150,
+  accOuter:5000,accInner:10000,maxFlow:c.maxFlow||12,minLayer:4,layerChange:0.6,top:1.0,bottom:0.6,supCos:Math.cos(30*Math.PI/180),supDens:c.supDens||0.15,supOn:$("o_sup").value!=="0",scv:5,travelPerIsland:0.35}}
+let oWorker=null,oJob=0;
+function oSlice(){if(!OG||!OG.tri)return;const job=++oJob;OG.res=null;const k=num($("o_esc").value)/100||1;
+  const tri=new Float32Array(OG.tri.length);for(let i=0;i<tri.length;i++)tri[i]=OG.tri[i]*k;
+  try{if(!oWorker)oWorker=new Worker(URL.createObjectURL(new Blob([$("slicerSrc").textContent],{type:"text/javascript"})))}catch(e){console.error(e);return oCalc(false)}
+  $("o_nota").textContent="Fatiando a peça camada por camada…";
+  oWorker.onmessage=e=>{if(job!==oJob)return;OG.res=e.data;oCalc(true)};oWorker.postMessage({tri,P:oParams()},[tri.buffer])}
 function oEstimar(){ // retorna {peso,seg} por peça
   if(!OG)return null;const esc=num($("o_esc").value)/100||1;
   if(OG.exato)return{peso:OG.peso*esc**3,seg:OG.seg*esc**3};
   const f=DB.filamentos.find(x=>x.id===$("o_fil").value),imp=DB.impressoras.find(x=>x.id===$("o_imp").value);
-  const dens=DENS[f?.material]||1.24,inf=num($("o_inf").value)/100,sup=num($("o_sup").value);
+  const dens=DENS[f?.material]||1.24,fp=DB.cfg.fPeso||1,ft=DB.cfg.fTempo||1;
+  if(OG.res){const r=OG.res;const pm=r.modelVol/1000*dens*fp,ps=r.supVol/1000*dens*fp;return{peso:pm+ps,pm,ps,seg:(r.tModel+r.tSup+360)*ft,camadas:r.layers}}
+  if(OG.tri)return null; // ainda fatiando
+  const inf=num($("o_inf").value)/100,sup=$("o_sup").value==="0"?0:0.15;
   const vol=OG.vol*esc**3,area=OG.area*esc**2,z=OG.z*esc;
-  const casca=Math.min(vol,area*0.9);               // paredes + topo/fundo (~0,9 mm)
-  const plast=(casca+(vol-casca)*inf)*(1+sup);       // mm³
-  const peso=plast/1000*dens*(DB.cfg.fPeso||1);
-  const flow=imp?.vel||9;                            // mm³/s efetivo
-  const seg=(plast/flow+(z/0.2)*4+300)*(DB.cfg.fTempo||1);
-  return{peso,seg}}
+  const casca=Math.min(vol,area*0.9);const plast=(casca+(vol-casca)*inf)*(1+sup);
+  return{peso:plast/1000*dens*fp,seg:(plast/(imp?.vel||9)*1.6+(z/0.2)*4+360)*ft}}
 function oCalc(fromGeo){
   const e=oEstimar();
   if(e&&fromGeo){$("o_peso").value=e.peso.toFixed(1);const h=Math.floor(e.seg/3600);$("o_h").value=h;$("o_m").value=Math.round((e.seg-h*3600)/60)}
@@ -979,10 +1067,12 @@ function oCalc(fromGeo){
   const card=(n,v)=>`<div class="price"><div class="ch">${n}</div><div class="v">${isNaN(v)?"—":R(v)}</div><div class="s">${qtd>1?qtd+" un.: "+R(v*qtd):"por unidade"}</div></div>`;
   $("o_prices").innerHTML=card("Venda direta",r.direto)+card("Mercado Livre",r.ml)+card("Shopee",r.sh);
   $("o_tot").innerHTML=`<div><span>Lucro por peça (direto)</span><b class="pos">${R(r.lucro)}</b></div><div><span>Tempo total (${qtd} un.)</span><b>${fmtT((h*60+m)*60*qtd)}</b></div><div><span>Filamento total</span><b>${(peso*qtd).toFixed(0)} g</b></div>`;
-  $("o_nota").textContent=!OG?"":OG.exato?"Peso e tempo vieram do arquivo fatiado.":OG.medidas?"Estimativa grosseira pelas medidas. Use só para dar uma ideia de preço.":"Estimativa calculada pelo volume e pela superfície do modelo. Pode variar uns 15–25% do Bambu Studio. Ajuste o fator de calibração em Configurações.";
+  $("o_nota").innerHTML=!OG?"":OG.exato?"Peso e tempo vieram do arquivo fatiado.":OG.medidas?"Estimativa grosseira pelas medidas. Use só para dar uma ideia de preço.":
+    !e?"Fatiando a peça camada por camada…":`Fatiado aqui em ${e.camadas} camadas de ${(DB.cfg.hCam||0.2).toString().replace(".",",")} mm: <b>modelo ${e.pm.toFixed(0)} g</b>${e.ps>0.5?` + <b>suporte ${e.ps.toFixed(0)} g</b>`:" · sem suporte"}. É uma estimativa e pode diferir um pouco do Bambu Studio. Calibre em Configurações.`;
   const w=[];if(!r.f)w.push("Cadastre ou escolha um filamento.");if(!r.imp)w.push("Cadastre ou escolha uma impressora.");$("o_warn").innerHTML=w.length?`<div class="warn">${w.join("<br>")}</div>`:"";
   return{p,r}}
-["o_fil","o_imp","o_inf","o_sup","o_esc"].forEach(i=>$(i).addEventListener("input",()=>oCalc(true)));
+["o_fil","o_imp"].forEach(i=>$(i).addEventListener("input",()=>oCalc(true)));
+["o_inf","o_sup","o_esc"].forEach(i=>$(i).addEventListener("input",()=>{if(OG&&OG.tri)oSlice();else oCalc(true)}));
 ["o_qtd","o_emb","o_margem","o_peso","o_h","o_m"].forEach(i=>$(i).addEventListener("input",()=>oCalc(false)));
 function oOpts(){const keep=(id,html)=>{const v=$(id).value;$(id).innerHTML=html;if(v&&[...$(id).options].some(o=>o.value===v))$(id).value=v};
   keep("o_fil",DB.filamentos.length?DB.filamentos.map(x=>`<option value="${x.id}">${esc(x.material+" · "+x.nome)}</option>`).join(""):`<option value="">— cadastre um filamento —</option>`);
