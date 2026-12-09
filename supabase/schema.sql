@@ -16,3 +16,15 @@ begin
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
   end loop;
 end $$;
+
+-- 09/12/2026: login removido a pedido; acesso público (anon) liberado
+do $$
+declare t text;
+begin
+  foreach t in array array['filamentos','impressoras','embalagens','pecas','config'] loop
+    execute format('drop policy if exists "equipe nexos" on public.%I', t);
+    execute format('drop policy if exists "acesso publico" on public.%I', t);
+    execute format('create policy "acesso publico" on public.%I for all to anon, authenticated using (true) with check (true)', t);
+    execute format('grant select, insert, update, delete on public.%I to anon, authenticated', t);
+  end loop;
+end $$;

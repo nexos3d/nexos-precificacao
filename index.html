@@ -64,15 +64,6 @@ td input,td select{padding:5px 6px;width:100%}
 .hide{display:none}
 #sync{margin-left:auto;font-size:12px;color:var(--g)}
 #sync.err{color:var(--bad)}
-#logout{background:transparent;border:1px solid var(--line);color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px}
-#logout:hover{border-color:var(--p)}
-#login{position:fixed;inset:0;background:radial-gradient(800px 500px at 50% 30%,rgba(122,96,255,.18),transparent 70%),var(--bg);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
-#login .card{max-width:380px;width:100%;text-align:center;padding:28px 24px}
-#login .logo{width:150px;height:150px;margin:0 auto 8px;display:block;filter:drop-shadow(0 0 24px rgba(122,96,255,.6))}
-#login h2 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-#login input{width:100%;margin:10px 0 12px;text-align:center}
-#login .btn{width:100%}
-#loginMsg{font-size:13px;margin-top:12px;color:var(--mut)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b1b2b;border:1px solid var(--line);color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:30}
 </style>
 </head>
@@ -87,18 +78,7 @@ td input,td select{padding:5px 6px;width:100%}
     <button data-t="config">Configurações</button>
   </nav>
   <span id="sync"></span>
-  <button id="logout" class="hide">Sair</button>
 </header>
-<div id="login" class="hide">
-  <div class="card">
-    <img class="logo" src="logo.png" alt="Nexos 3D">
-    <h2>Nexos <span>3D</span> · Precificação</h2>
-    <p class="hint">Entre com o e-mail cadastrado. Vamos enviar um link de acesso para a sua caixa de entrada.</p>
-    <input id="loginEmail" type="email" placeholder="seu@email.com" autocomplete="email">
-    <button class="btn" id="loginBtn">Enviar link de acesso</button>
-    <div id="loginMsg"></div>
-  </div>
-</div>
 <main>
 
 <!-- PEÇAS -->
@@ -238,7 +218,7 @@ td input,td select{padding:5px 6px;width:100%}
   </div>
   <div class="card">
     <h2>Backup</h2>
-    <p class="hint">Os dados ficam salvos no banco da Nexos (Supabase) e aparecem em qualquer computador ou celular depois do login. O backup é uma cópia extra de segurança.</p>
+    <p class="hint">Os dados ficam salvos no banco da Nexos (Supabase) e aparecem em qualquer computador ou celular. O backup é uma cópia extra de segurança.</p>
     <div class="row">
       <button class="btn" id="bkExp">Exportar backup (.json)</button>
       <button class="btn sec" id="bkImpBtn">Importar backup</button>
@@ -259,7 +239,7 @@ DB.cfg=Object.assign({},DEF.cfg,DB.cfg||{});
 for(const k of["filamentos","impressoras","embalagens","pecas"])DB[k]=DB[k]||[];
 // ---------- SUPABASE ----------
 const SB_URL="https://fzdnlfzoyfbgvfuxeerx.supabase.co",SB_KEY="sb_publishable_WaarKbMAgfcpIcXOCGB2OQ_Wd2M7oP8";
-const sb=window.supabase.createClient(SB_URL,SB_KEY);
+const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 const COLS=["filamentos","impressoras","embalagens","pecas"];
 let synced={},online=false,syncT=null,pushing=null;
 const status=(t,err)=>{const e=document.getElementById("sync");e.textContent=t;e.classList.toggle("err",!!err)};
@@ -494,25 +474,13 @@ $("tblPecas").addEventListener("click",e=>{const tr=e.target.closest("tr");const
 
 function renderAll(){opts();renderFil();renderImpr();renderEmb();renderPecas();$("p_margem").placeholder=DB.cfg.margem;calc();}
 function syncCfgInputs(){document.querySelectorAll("[data-c]").forEach(inp=>inp.value=DB.cfg[inp.dataset.c])}
-async function entrar(){
-  $("login").classList.add("hide");$("logout").classList.remove("hide");
+async function iniciar(){
   try{await pull()}catch(e){console.error(e);status("Sem conexão com o banco: usando dados deste navegador",true)}
   syncCfgInputs();renderAll();
 }
-$("loginBtn").onclick=async()=>{
-  const email=$("loginEmail").value.trim();if(!email)return;
-  $("loginBtn").disabled=true;$("loginMsg").textContent="Enviando…";
-  const{error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.origin}});
-  $("loginBtn").disabled=false;
-  $("loginMsg").textContent=error?"Não foi possível enviar. Confira se este e-mail tem acesso liberado.":"Pronto! Abra o e-mail e clique no link para entrar.";
-};
-$("loginEmail").addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click()});
-$("logout").onclick=async()=>{await flush();await sb.auth.signOut();location.reload()};
 window.addEventListener("beforeunload",e=>{if(online&&JSON.stringify(snap())!==JSON.stringify(synced)){flush();e.preventDefault()}});
 renderAll();
-let _entrou=false;
-sb.auth.onAuthStateChange((ev,session)=>{if(session&&!_entrou){_entrou=true;setTimeout(entrar)}});
-sb.auth.getSession().then(({data})=>{if(!data.session)$("login").classList.remove("hide")});
+iniciar();
 </script>
 </body>
 </html>
